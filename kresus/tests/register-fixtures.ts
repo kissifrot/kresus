@@ -33,6 +33,7 @@ export async function openRegister(
     transactions?: Transaction[];
     schedules?: Schedule[];
     showTransactionComments?: boolean;
+    viewedAccounts?: Map<string | null, string>;
   } = {},
 ) {
   const accounts: Account[] = (
@@ -84,6 +85,7 @@ export async function openRegister(
     name,
     parentId: null as string | null,
   }));
+  const viewedAccounts = options.viewedAccounts ?? new Map<string | null, string>();
   // Model the commands in memory so the real interface can be exercised safely.
   const invoke = vi.fn(async (command: string, args?: Record<string, any>) => {
     const matchesSearch = (item: Transaction) =>
@@ -103,6 +105,11 @@ export async function openRegister(
           showTransactionComments: options.showTransactionComments,
         };
       case "set_show_transaction_comments":
+        return;
+      case "last_viewed_account":
+        return viewedAccounts.get(args!.databasePath) ?? null;
+      case "remember_viewed_account":
+        viewedAccounts.set(args!.databasePath, args!.accountId);
         return;
       case "list_accounts":
         return accounts.map((account) => {

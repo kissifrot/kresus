@@ -56,6 +56,16 @@ const accountGroups: { kind: AccountKind; label: string }[] = [
 let activeDatabase: string | null = null;
 let showTransactionComments = false;
 let commentPreferenceChange = Promise.resolve();
+let viewedAccountPreferenceChange = Promise.resolve();
+
+export function rememberViewedAccount(accountId: string) {
+  const databasePath = activeDatabase;
+  viewedAccountPreferenceChange = viewedAccountPreferenceChange
+    .then(() => invoke<void>("remember_viewed_account", { databasePath, accountId }))
+    .catch(() => {
+      // A preference write failure must not prevent opening a register.
+    });
+}
 
 export function setTransactionCommentsVisible(show: boolean) {
   showTransactionComments = show;
@@ -473,21 +483,26 @@ export async function reloadDatabase(path: string | null) {
   activeDatabase = path;
   resetReconciliation();
   resetRegister();
-  const [newAccounts, newSchedules, newCategories] = await Promise.all([
+  const [newAccounts, newSchedules, newCategories, rememberedId] = await Promise.all([
     invoke<Account[]>("list_accounts", { today: localDate(new Date()) }),
     invoke<Schedule[]>("list_schedules"),
     invoke<Category[]>("list_categories"),
+    viewedAccountPreferenceChange
+      .then(() => invoke<string | null>("last_viewed_account", { databasePath: path }))
+      .catch(() => null),
   ]);
   setAccounts(newAccounts);
   setSchedules(newSchedules);
   setCategories(newCategories);
-  await openInitialAccount();
+  await openInitialAccount(rememberedId);
 }
 
-export async function openInitialAccount() {
-  const first = accounts.find((account) => !account.archived);
-  setSelectedAccount(first);
-  if (!first && accounts.length) {
+async function openInitialAccount(rememberedId: string | null) {
+  const account =
+    accounts.find((item) => item.id === rememberedId && !item.archived) ??
+    accounts.find((item) => !item.archived);
+  setSelectedAccount(account);
+  if (!account && accounts.length) {
     renderAccountsList();
   } else {
     await refreshTransactions({ strict: true, showRegister: true });

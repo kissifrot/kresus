@@ -33,6 +33,53 @@ fn config_path(default_path: &Path) -> PathBuf {
     default_path.with_file_name("config.json")
 }
 
+fn account_preference_key(
+    default_path: &Path,
+    database_path: Option<&Path>,
+) -> std::io::Result<PathBuf> {
+    let path = std::path::absolute(database_path.unwrap_or(default_path))?;
+    Ok(fs::canonicalize(&path).unwrap_or(path))
+}
+
+#[tauri::command]
+pub fn last_viewed_account(
+    database_path: Option<PathBuf>,
+    state: tauri::State<'_, AppState>,
+) -> Result<Option<String>, String> {
+    let _database = state.database.lock().map_err(|_| "Base indisponible.")?;
+    let key = account_preference_key(&state.default_path, database_path.as_deref())
+        .map_err(|error| error.to_string())?;
+    let config =
+        Config::load(&config_path(&state.default_path)).map_err(|error| error.to_string())?;
+    Ok(config.last_viewed_accounts.get(&key).cloned())
+}
+
+#[tauri::command]
+pub fn remember_viewed_account(
+    database_path: Option<PathBuf>,
+    account_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), String> {
+    let _database = state.database.lock().map_err(|_| "Base indisponible.")?;
+    save_viewed_account(&state.default_path, database_path.as_deref(), account_id)
+        .map_err(|error| error.to_string())
+}
+
+fn save_viewed_account(
+    default_path: &Path,
+    database_path: Option<&Path>,
+    account_id: String,
+) -> std::io::Result<()> {
+    let key = account_preference_key(default_path, database_path)?;
+    let path = config_path(default_path);
+    let mut config = Config::load(&path)?;
+    if config.last_viewed_accounts.get(&key) != Some(&account_id) {
+        config.last_viewed_accounts.insert(key, account_id);
+        config.save(&path)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn remember_startup_database(default_path: &Path, path: &Path) -> Result<(), String> {
     let preference = config_path(default_path);
     let result = (|| {

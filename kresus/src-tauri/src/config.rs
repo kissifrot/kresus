@@ -13,6 +13,8 @@ pub(crate) struct Config {
     pub(crate) startup_database: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub(crate) show_transaction_comments: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) last_viewed_accounts: BTreeMap<PathBuf, String>,
     #[serde(flatten)]
     extra: BTreeMap<String, serde_json::Value>,
 }

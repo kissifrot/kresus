@@ -76,6 +76,8 @@ pub fn run() {
             database::restore_database,
             database::choose_database,
             database::startup_database,
+            database::last_viewed_account,
+            database::remember_viewed_account,
             database::set_show_transaction_comments,
             database::open_database_path,
             file_open::take_file_requests,

@@ -728,6 +728,35 @@ describe("accounts", () => {
     expect(invoke.mock.calls.some(([command]) => command === "list_register")).toBe(false);
   });
 
+  it.each(["active", "archived", "missing"] as const)(
+    "chooses the startup account when the last viewed account is %s",
+    async (status) => {
+      const first = {
+        id: "current",
+        name: "Compte courant",
+        kind: "Compte courant",
+        openingBalance: 0,
+        bank: "",
+      };
+      const last = { ...first, id: "savings", name: "Livret", kind: "Épargne" };
+      const heading = () => document.querySelector(".page-heading h1")?.textContent;
+      const viewedAccounts = new Map<string | null, string>();
+      await openRegister({ accounts: [first, last], transactions: [], viewedAccounts });
+      expect(heading()).toBe(first.name);
+      click('[data-account="savings"]');
+      await vi.waitFor(() => {
+        expect(heading()).toBe(last.name);
+        expect(viewedAccounts.get(null)).toBe(last.id);
+      });
+
+      vi.resetModules();
+      document.body.innerHTML = '<div id="app"></div>';
+      const remaining = status === "missing" ? [] : [{ ...last, archived: status === "archived" }];
+      await openRegister({ accounts: [first, ...remaining], transactions: [], viewedAccounts });
+      expect(heading()).toBe(status === "active" ? last.name : first.name);
+    },
+  );
+
   it("shows an account creation error and allows a retry", async () => {
     await openRegister({ failAccount: true });
     click(".add-account");

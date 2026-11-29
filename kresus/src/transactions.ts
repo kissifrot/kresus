@@ -20,7 +20,7 @@ import {
   localDate,
   MIN_CALENDAR_DATE,
 } from "./format";
-import { render } from "./accounts";
+import { rememberViewedAccount, render } from "./accounts";
 import { bindCategoryCreation, categoryOptions } from "./categories";
 import { openTransferEditor } from "./transfers";
 import { loadPayeeSuggestions } from "./payees";
@@ -733,6 +733,7 @@ export async function refreshTransactions({
     setTransactions(result.rows);
     if (canRender()) {
       render();
+      if (showRegister || target) rememberViewedAccount(accountId);
       if (target) {
         const row = Array.from(
           document.querySelectorAll<HTMLTableRowElement>("tr[data-transaction]"),

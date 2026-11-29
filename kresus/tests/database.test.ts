@@ -26,10 +26,10 @@ it.each([
     ),
   }));
   await import("../src/main");
-  await vi.waitFor(() =>
-    expect(document.querySelector(".database-controls small")?.textContent).toBe(label),
-  );
-  expect(document.querySelector(".database-error")?.textContent).toBe(warning ?? "");
+  await vi.waitFor(() => {
+    expect(document.querySelector(".database-controls small")?.textContent).toBe(label);
+    expect(document.querySelector(".database-error")?.textContent).toBe(warning ?? "");
+  });
 });
 
 it("switches databases, supports cancellation and returns to the default database", async () => {

@@ -115,6 +115,37 @@ fn transaction_comments_are_hidden_by_default_and_the_preference_preserves_the_s
 }
 
 #[test]
+fn viewed_accounts_are_saved_per_database_and_preserve_existing_settings() {
+    let default_path = temporary_database_path();
+    let external_path = temporary_database_path();
+    let path = super::config_path(&default_path.0);
+    let settings = serde_json::json!({
+        "showTransactionComments": true,
+        "appearance": { "theme": "dark" }
+    });
+    std::fs::write(&path, serde_json::to_vec(&settings).unwrap()).unwrap();
+
+    super::save_viewed_account(&default_path.0, None, "first".into()).unwrap();
+    super::save_viewed_account(&default_path.0, Some(&external_path.0), "external".into()).unwrap();
+    super::save_viewed_account(&default_path.0, Some(&default_path.0), "second".into()).unwrap();
+
+    let saved: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let default_key = super::account_preference_key(&default_path.0, None).unwrap();
+    let external_key =
+        super::account_preference_key(&default_path.0, Some(&external_path.0)).unwrap();
+    let accounts = saved["lastViewedAccounts"].as_object().unwrap();
+    assert_eq!(accounts.len(), 2);
+    assert_eq!(accounts[default_key.to_str().unwrap()], "second");
+    assert_eq!(accounts[external_key.to_str().unwrap()], "external");
+    assert_eq!(
+        saved["showTransactionComments"],
+        settings["showTransactionComments"]
+    );
+    assert_eq!(saved["appearance"], settings["appearance"]);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 #[ignore = "manual performance reference; run with --ignored --nocapture"]
 fn performance_reference_10000_operations() {
     performance_reference(10_000, 3652);
