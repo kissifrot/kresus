@@ -1,6 +1,6 @@
 import { occurrencesForMonth } from "./schedule-occurrences";
 import { FREQUENCY } from "./frequency";
-import { REFERENCE_LIMIT, TEXT_NAME_LIMIT } from "./text-limits";
+import { REFERENCE_LIMIT } from "./text-limits";
 import { invoke } from "@tauri-apps/api/core";
 import { confirmAction } from "./confirmation";
 import type { Account, Schedule, CalendarOccurrence } from "./types";
@@ -16,7 +16,7 @@ import {
 } from "./format";
 import { render } from "./accounts";
 import { bindCategoryCreation } from "./categories";
-import { loadPayeeSuggestions } from "./payees";
+import { loadPayeeSuggestions, payeeField } from "./payees";
 
 const minimumCalendarYear = Number(MIN_CALENDAR_DATE.slice(0, 4));
 
@@ -87,11 +87,16 @@ function renderAnnualRows(year: number): string {
           ${occurrenceEditAttributes(item)} title="${escapeHtml(item.label)}">${escapeHtml(item.nextDue.slice(-2))} · ${escapeHtml(item.label)}${item.projected ? " (prévision)" : ""}</button>`,
       )
       .join("<br>");
-    return `<tr>
-      <th scope="row"><button type="button" class="annual-month" data-annual-month="${index}">${label}</button></th>
-      <td>${items.length}</td><td>${amountWithoutCurrency(debit)}</td>
-      <td>${amountWithoutCurrency(credit)}</td><td>${occurrences || "—"}</td>
-    </tr>`;
+    return `
+      <tr>
+        <th scope="row">
+          <button type="button" class="annual-month" data-annual-month="${index}">${label}</button>
+        </th>
+        <td>${items.length}</td>
+        <td>${amountWithoutCurrency(debit)}</td>
+        <td>${amountWithoutCurrency(credit)}</td>
+        <td>${occurrences || "—"}</td>
+      </tr>`;
   }).join("");
 }
 
@@ -118,52 +123,153 @@ function renderScheduleRow(schedule: CalendarOccurrence, showOverdue: boolean): 
   const referenceLabel = schedule.cheque ? ` · Réf. ${escapeHtml(schedule.cheque)}` : "";
   const sign = schedule.kind === "credit" ? "+ " : schedule.kind === "transfer" ? "↔ " : "− ";
   const actions = schedule.projected
-    ? `<span class="schedule-projected">Prévision</span><button class="schedule-record" ${occurrenceEditAttributes(schedule)}>Modifier</button>`
-    : `<button class="schedule-record" ${occurrenceEditAttributes(schedule)}>Modifier</button><button class="schedule-record" data-record-schedule="${escapeHtml(schedule.id)}" data-original-due="${escapeHtml(schedule.originalDue)}" data-expected-due="${escapeHtml(schedule.nextDue)}">Enregistrer</button>`;
-  return `<div class="schedule-row">
-    <time><strong>${date.getDate()}</strong><small>${month}</small></time>
-    <span class="schedule-row-copy"><strong>${escapeHtml(schedule.label)}</strong><small>${escapeHtml(schedule.category)} · ${escapeHtml(account?.name ?? "Compte")}${destinationLabel}${paymentLabel}${referenceLabel}</small>${schedule.note ? `<small>${escapeHtml(schedule.note)}</small>` : ""}</span>
-    <span class="schedule-amount ${schedule.kind}">${sign}${euro(Math.abs(schedule.amount))}<small>${escapeHtml(schedule.frequency)}${schedule.estimated ? " · Montant estimé" : ""}</small></span>
-    <div class="schedule-row-actions">${actions}<button class="secondary-button schedule-delete" data-delete-schedule="${escapeHtml(schedule.id)}">Supprimer</button></div>
-  </div>`;
+    ? `
+      <span class="schedule-projected">Prévision</span>
+      <button class="schedule-record" ${occurrenceEditAttributes(schedule)}>Modifier</button>`
+    : `
+      <button class="schedule-record" ${occurrenceEditAttributes(schedule)}>Modifier</button>
+      <button class="schedule-record" data-record-schedule="${escapeHtml(schedule.id)}" data-original-due="${escapeHtml(schedule.originalDue)}" data-expected-due="${escapeHtml(schedule.nextDue)}">Enregistrer</button>`;
+  return `
+    <div class="schedule-row">
+      <time>
+        <strong>${date.getDate()}</strong>
+        <small>${month}</small>
+      </time>
+      <span class="schedule-row-copy">
+        <strong>${escapeHtml(schedule.label)}</strong>
+        <small>${escapeHtml(schedule.category)} · ${escapeHtml(account?.name ?? "Compte")}${destinationLabel}${paymentLabel}${referenceLabel}</small>
+        ${schedule.note ? `<small>${escapeHtml(schedule.note)}</small>` : ""}
+      </span>
+      <span class="schedule-amount ${schedule.kind}">
+        ${sign}${euro(Math.abs(schedule.amount))}
+        <small>${escapeHtml(schedule.frequency)}${schedule.estimated ? " · Montant estimé" : ""}</small>
+      </span>
+      <div class="schedule-row-actions">
+        ${actions}
+        <button class="secondary-button schedule-delete" data-delete-schedule="${escapeHtml(schedule.id)}">Supprimer</button>
+      </div>
+    </div>`;
 }
 
 function renderScheduleDialog(): string {
-  return `    <dialog id="schedule-dialog"><form id="schedule-form">
-        <div class="dialog-heading"><h2>Nouvelle échéance</h2><button type="button" class="dialog-close schedule-close" aria-label="Fermer">×</button></div>
-        <label class="schedule-scope" hidden>Appliquer la modification<select name="scope"><option value="occurrence">Cette occurrence uniquement</option><option value="series">Cette occurrence et les suivantes</option></select></label><p class="schedule-exceptions-warning" hidden>Modifier la série supprimera les modifications individuelles des occurrences futures.</p>
-        <label><span class="schedule-account-label">Compte</span><select name="accountId" required>${accounts.map((account) => `<option value="${escapeHtml(account.id)}" ${account.id === selectedAccount?.id ? "selected" : ""}>${escapeHtml(account.name)}</option>`).join("")}</select></label>
-        <label class="schedule-destination" hidden>Compte crédité<select name="destinationAccountId">${accounts.map((account) => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name)}</option>`).join("")}</select></label>
-        <label>Tiers<input name="label" list="schedule-payee-suggestions" required maxlength="${TEXT_NAME_LIMIT}"><datalist id="schedule-payee-suggestions"></datalist></label>
-        <div class="category-picker"><label>Catégorie<select name="category" required></select></label><button type="button" class="secondary-button add-category">+ Catégorie</button></div>
-        <div class="form-row"><label>Type<select name="kind"><option value="debit">Débit</option><option value="credit">Crédit</option><option value="transfer">Virement</option></select></label>
-        <label>Montant (€)<input name="amount" type="text" inputmode="decimal" required></label></div>
-        <div class="form-row"><label>Méthode de paiement<select name="paymentMethod"><option value="">Non précisée</option><option value="cheque">Chèque</option><option value="bank_transfer">Virement automatique</option><option value="direct_debit">Prélèvement</option><option value="automatic">Prélèvt/Virement auto.</option><option value="income_payment">Versement</option></select></label><label class="schedule-reference">Réf. / N° chèque (cette occurrence)<input name="reference" maxlength="${REFERENCE_LIMIT}"></label></div>
-        <label class="schedule-estimated"><input type="checkbox" name="estimated"><span>Montant estimé pour la série</span></label>
+  return `
+    <dialog id="schedule-dialog">
+      <form id="schedule-form">
+        <div class="dialog-heading">
+          <h2>Nouvelle échéance</h2>
+          <button type="button" class="dialog-close schedule-close" aria-label="Fermer">×</button>
+        </div>
+        <label class="schedule-scope" hidden>
+          Appliquer la modification
+          <select name="scope">
+            <option value="occurrence">Cette occurrence uniquement</option>
+            <option value="series">Cette occurrence et les suivantes</option>
+          </select>
+        </label>
+        <p class="schedule-exceptions-warning" hidden>Modifier la série supprimera les modifications individuelles des occurrences futures.</p>
+        <label>
+          <span class="schedule-account-label">Compte</span>
+          <select name="accountId" required>
+            ${accounts.map((account) => `<option value="${escapeHtml(account.id)}" ${account.id === selectedAccount?.id ? "selected" : ""}>${escapeHtml(account.name)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="schedule-destination" hidden>Compte crédité
+          <select name="destinationAccountId">
+            ${accounts.map((account) => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name)}</option>`).join("")}
+          </select>
+        </label>
+        ${payeeField("schedule-payee-suggestions")}
+        <div class="category-picker">
+          <label>Catégorie<select name="category" required></select></label>
+          <button type="button" class="secondary-button add-category">+ Catégorie</button>
+        </div>
+        <div class="form-row">
+          <label>
+            Type
+            <select name="kind">
+              <option value="debit">Débit</option>
+              <option value="credit">Crédit</option>
+              <option value="transfer">Virement</option>
+            </select>
+          </label>
+          <label>Montant (€)<input name="amount" type="text" inputmode="decimal" required></label>
+        </div>
+        <div class="form-row">
+          <label>
+            Méthode de paiement
+            <select name="paymentMethod">
+              <option value="">Non précisée</option>
+              <option value="cheque">Chèque</option>
+              <option value="bank_transfer">Virement automatique</option>
+              <option value="direct_debit">Prélèvement</option>
+              <option value="automatic">Prélèvt/Virement auto.</option>
+              <option value="income_payment">Versement</option>
+            </select>
+          </label>
+          <label class="schedule-reference">Réf. / N° chèque (cette occurrence)<input name="reference" maxlength="${REFERENCE_LIMIT}"></label>
+        </div>
+        <label class="schedule-estimated">
+          <input type="checkbox" name="estimated">
+          <span>Montant estimé pour la série</span>
+        </label>
         <label>Commentaire <span class="optional">(facultatif)</span><textarea name="note" rows="2"></textarea></label>
-        <div class="form-row"><label><span class="schedule-date-label">Première échéance</span><input name="nextDue" type="date" min="${MIN_CALENDAR_DATE}" required></label>
-        <label>Périodicité<select name="frequency">${Object.values(FREQUENCY)
-          .map(
-            (frequency) =>
-              `<option value="${frequency}">${frequency === FREQUENCY.TWICE_MONTHLY ? `${frequency} (15 et fin de mois)` : frequency}</option>`,
-          )
-          .join("")}</select></label></div>
-        <div class="schedule-limit"><label>Fin de la série<select name="limitType"><option value="none">Sans limite</option><option value="count">Nombre d’occurrences</option><option value="date">Date de fin</option></select></label>
-        <label class="schedule-count" hidden>Occurrences restantes (échéance actuelle comprise)<input name="remainingCount" type="number" min="1" max="100000" step="1"></label>
-        <label class="schedule-end" hidden>Date de fin incluse<input name="endDate" type="date" min="${MIN_CALENDAR_DATE}"></label></div>
+        <div class="form-row">
+          <label>
+            <span class="schedule-date-label">Première échéance</span>
+            <input name="nextDue" type="date" min="${MIN_CALENDAR_DATE}" required>
+          </label>
+          <label>Périodicité<select name="frequency">${Object.values(FREQUENCY)
+            .map(
+              (frequency) =>
+                `<option value="${frequency}">${frequency === FREQUENCY.TWICE_MONTHLY ? `${frequency} (15 et fin de mois)` : frequency}</option>`,
+            )
+            .join("")}</select></label>
+        </div>
+        <div class="schedule-limit">
+          <label>
+            Fin de la série
+            <select name="limitType">
+              <option value="none">Sans limite</option>
+              <option value="count">Nombre d’occurrences</option>
+              <option value="date">Date de fin</option>
+            </select>
+          </label>
+          <label class="schedule-count" hidden>Occurrences restantes (échéance actuelle comprise)<input name="remainingCount" type="number" min="1" max="100000" step="1"></label>
+          <label class="schedule-end" hidden>Date de fin incluse<input name="endDate" type="date" min="${MIN_CALENDAR_DATE}"></label>
+        </div>
         <p class="editor-error" role="alert"></p>
-        <div class="dialog-actions"><button type="button" class="secondary-button schedule-close">Annuler</button>
-          <button type="submit" class="primary-button">Créer l’échéance</button></div>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button schedule-close">Annuler</button>
+          <button type="submit" class="primary-button">Créer l’échéance</button>
+        </div>
       </form>
     </dialog>`;
 }
 
 function renderAnnualView(year: number, rows: string): string {
-  return `<section class="annual-schedules">
-    <div class="annual-toolbar"><button id="previous-year" class="secondary-button" aria-label="Année précédente" ${year === minimumCalendarYear ? "disabled" : ""}>‹</button><h2>${year}</h2><button id="next-year" class="secondary-button" aria-label="Année suivante">›</button></div>
-    <div class="table-wrap"><table><thead><tr><th>Mois</th><th>Échéances</th><th>Débits (€)</th><th>Crédits (€)</th><th>Détail</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p>Les virements sont comptés dans les échéances et exclus des totaux de débits et crédits. Cliquez sur un mois pour le consulter.</p>
-  </section>`;
+  return `
+    <section class="annual-schedules">
+      <div class="annual-toolbar">
+        <button id="previous-year" class="secondary-button" aria-label="Année précédente" ${year === minimumCalendarYear ? "disabled" : ""}>‹</button>
+        <h2>${year}</h2>
+        <button id="next-year" class="secondary-button" aria-label="Année suivante">›</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mois</th>
+              <th>Échéances</th>
+              <th>Débits (€)</th>
+              <th>Crédits (€)</th>
+              <th>Détail</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <p>Les virements sont comptés dans les échéances et exclus des totaux de débits et crédits. Cliquez sur un mois pour le consulter.</p>
+    </section>`;
 }
 
 function renderMonthlyView(
@@ -177,17 +283,29 @@ function renderMonthlyView(
   const rows =
     items.map((item) => renderScheduleRow(item, showOverdue)).join("") ||
     `<p class="empty-row">${showOverdue ? "Aucune échéance en retard." : "Aucune échéance pour ce mois."}</p>`;
-  return `<section class="schedules-workspace">
-    <div class="calendar-panel">
-      <div class="calendar-toolbar"><button id="previous-month" aria-label="Mois précédent" ${atMinimum ? "disabled" : ""}>‹</button><h2>${monthLabel}</h2><button id="current-month">Aujourd’hui</button><button id="next-month" aria-label="Mois suivant">›</button></div>
-      <div class="calendar-weekdays">${days.map((day) => `<span>${day}</span>`).join("")}</div>
-      <div class="calendar-grid">${cells}</div>
-    </div>
-    <div class="schedule-list-panel">
-      <div class="schedule-list-heading"><div><h2>${showOverdue ? "Échéances en retard" : "Échéances du mois"}</h2><p>${items.length} échéance${items.length === 1 ? "" : "s"} ${showOverdue ? "en retard" : "planifiées"}</p></div>${showOverdue ? '<button id="back-to-month" class="secondary-button">Retour au mois</button>' : ""}</div>
-      <div class="schedule-list">${rows}</div>
-    </div>
-  </section>`;
+  return `
+    <section class="schedules-workspace">
+      <div class="calendar-panel">
+        <div class="calendar-toolbar">
+          <button id="previous-month" aria-label="Mois précédent" ${atMinimum ? "disabled" : ""}>‹</button>
+          <h2>${monthLabel}</h2>
+          <button id="current-month">Aujourd’hui</button>
+          <button id="next-month" aria-label="Mois suivant">›</button>
+        </div>
+        <div class="calendar-weekdays">${days.map((day) => `<span>${day}</span>`).join("")}</div>
+        <div class="calendar-grid">${cells}</div>
+      </div>
+      <div class="schedule-list-panel">
+        <div class="schedule-list-heading">
+          <div>
+            <h2>${showOverdue ? "Échéances en retard" : "Échéances du mois"}</h2>
+            <p>${items.length} échéance${items.length === 1 ? "" : "s"} ${showOverdue ? "en retard" : "planifiées"}</p>
+          </div>
+          ${showOverdue ? '<button id="back-to-month" class="secondary-button">Retour au mois</button>' : ""}
+        </div>
+        <div class="schedule-list">${rows}</div>
+      </div>
+    </section>`;
 }
 
 function renderScheduleView(showOverdue: boolean) {
@@ -228,9 +346,34 @@ function renderScheduleView(showOverdue: boolean) {
     .filter((schedule) => schedule.kind === "debit")
     .reduce((sum, schedule) => sum + Math.abs(schedule.amount), 0);
   document.querySelector<HTMLDivElement>(".page-content")!.innerHTML = `
-    <div class="page-heading schedule-heading"><div><div class="eyebrow">PLANIFICATION</div><h1>Échéances</h1><p>Préparez les opérations récurrentes avant leur intégration au compte.</p></div><button class="primary-button" id="new-schedule" ${accounts.length ? "" : "disabled"}><span>+</span> Nouvelle échéance</button></div>
-    <section class="schedule-summary"><div><span>À prévoir en ${monthLabel}</span><strong>${euro(totalDue)}</strong><small>${monthSchedules.length} échéances ce mois</small></div><div class="summary-divider"></div><div><span>Prochaine échéance</span><strong>${nextUpcoming ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${nextUpcoming.nextDue}T12:00:00`)) : "—"}</strong><small>${nextUpcoming ? `${nextUpcoming.projected ? "Prévision · " : ""}${escapeHtml(nextUpcoming.label)}` : "Aucune échéance à venir"}</small>${overdueCount ? `<button type="button" id="show-overdue" class="schedule-overdue">${overdueCount} échéance${overdueCount === 1 ? "" : "s"} en retard</button>` : ""}</div><div class="schedule-tip">Une échéance arrivée à son terme peut être enregistrée comme opération et pointée dans le compte.</div></section><p class="schedule-message" role="alert"></p>
-    <div class="schedule-view-switch"><button type="button" class="secondary-button" id="schedule-month-view" aria-pressed="${!annualView}">Mois</button><button type="button" class="secondary-button" id="schedule-year-view" aria-pressed="${annualView}">Année</button></div>
+    <div class="page-heading schedule-heading">
+      <div>
+        <div class="eyebrow">PLANIFICATION</div>
+        <h1>Échéances</h1>
+        <p>Préparez les opérations récurrentes avant leur intégration au compte.</p>
+      </div>
+      <button class="primary-button" id="new-schedule" ${accounts.length ? "" : "disabled"}><span>+</span> Nouvelle échéance</button>
+    </div>
+    <section class="schedule-summary">
+      <div>
+        <span>À prévoir en ${monthLabel}</span>
+        <strong>${euro(totalDue)}</strong>
+        <small>${monthSchedules.length} échéances ce mois</small>
+      </div>
+      <div class="summary-divider"></div>
+      <div>
+        <span>Prochaine échéance</span>
+        <strong>${nextUpcoming ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${nextUpcoming.nextDue}T12:00:00`)) : "—"}</strong>
+        <small>${nextUpcoming ? `${nextUpcoming.projected ? "Prévision · " : ""}${escapeHtml(nextUpcoming.label)}` : "Aucune échéance à venir"}</small>
+        ${overdueCount ? `<button type="button" id="show-overdue" class="schedule-overdue">${overdueCount} échéance${overdueCount === 1 ? "" : "s"} en retard</button>` : ""}
+      </div>
+      <div class="schedule-tip">Une échéance arrivée à son terme peut être enregistrée comme opération et pointée dans le compte.</div>
+    </section>
+    <p class="schedule-message" role="alert"></p>
+    <div class="schedule-view-switch">
+      <button type="button" class="secondary-button" id="schedule-month-view" aria-pressed="${!annualView}">Mois</button>
+      <button type="button" class="secondary-button" id="schedule-year-view" aria-pressed="${annualView}">Année</button>
+    </div>
     ${annualView ? renderAnnualView(year, annualRows) : renderMonthlyView(monthLabel, cells, displayedSchedules, showOverdue)}
     ${renderScheduleDialog()}`;
   const scheduleDialog = document.querySelector<HTMLDialogElement>("#schedule-dialog")!;
@@ -359,7 +502,7 @@ function renderScheduleView(showOverdue: boolean) {
     updateLimitFields();
     scheduleDialog.showModal();
     void loadPayeeSuggestions(
-      scheduleForm.querySelector<HTMLDataListElement>("#schedule-payee-suggestions")!,
+      scheduleForm.querySelector<HTMLElement>("#schedule-payee-suggestions")!,
     );
   }
   (scheduleForm.elements.namedItem("paymentMethod") as HTMLSelectElement).addEventListener(

@@ -574,23 +574,26 @@ describe("schedule calendar", () => {
     (document.querySelector("#new-schedule") as HTMLButtonElement).click();
     let form = document.querySelector<HTMLFormElement>("#schedule-form")!;
     let input = form.elements.namedItem("label") as HTMLInputElement;
-    expect(input.getAttribute("list")).toBe("schedule-payee-suggestions");
-    input.value = "Nouvelle saisie";
+    expect(input.getAttribute("aria-controls")).toBe("schedule-payee-suggestions");
+    input.focus();
     await vi.waitFor(() =>
       expect(
-        [...form.querySelectorAll<HTMLOptionElement>("#schedule-payee-suggestions option")].map(
-          (option) => option.value,
+        [...form.querySelectorAll('#schedule-payee-suggestions [role="option"]')].map(
+          (option) => option.textContent,
         ),
       ).toEqual(["Marché <bio>", "EDF"]),
     );
-    expect(input.value).toBe("Nouvelle saisie");
+    expect(input.value).toBe("");
     (form.querySelector(".schedule-close.secondary-button") as HTMLButtonElement).click();
     (document.querySelector("[data-edit-schedule]") as HTMLButtonElement).click();
     form = document.querySelector<HTMLFormElement>("#schedule-form")!;
     input = form.elements.namedItem("label") as HTMLInputElement;
     expect(input.value).toBe("Yolo");
+    input.value = "";
+    input.focus();
+    input.dispatchEvent(new Event("input"));
     await vi.waitFor(() =>
-      expect(form.querySelectorAll("#schedule-payee-suggestions option")).toHaveLength(2),
+      expect(form.querySelectorAll('#schedule-payee-suggestions [role="option"]')).toHaveLength(2),
     );
     input.value = "Nouveau destinataire";
     (form.elements.namedItem("amount") as HTMLInputElement).value = "25";

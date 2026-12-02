@@ -70,15 +70,101 @@ export async function openMoneyImport() {
       : "";
     const dialog = document.createElement("dialog");
     dialog.className = "money-import-dialog";
-    dialog.innerHTML = `<form><div class="dialog-heading"><h2>Importer un fichier Money</h2><button type="button" class="dialog-close" aria-label="Fermer">×</button></div><p>Choisissez les comptes bancaires à importer.</p><p>${preview.categories.length} catégories et sous-catégories · ${preview.transfers.length} virement${preview.transfers.length === 1 ? "" : "s"} enregistré${preview.transfers.length === 1 ? "" : "s"} · ${preview.schedules.length} échéances détectées.</p>${preview.skippedSchedules.length ? `<div class="money-warning"><strong>${preview.skippedSchedules.length} échéance${preview.skippedSchedules.length === 1 ? "" : "s"} ne ${preview.skippedSchedules.length === 1 ? "sera" : "seront"} pas importée${preview.skippedSchedules.length === 1 ? "" : "s"}.</strong><details><summary>Voir le détail des échéances non importées</summary><p>Sélectionnez et copiez ce texte pour conserver les détails.</p><textarea class="money-skipped-details" readonly aria-label="Détail des échéances non importées" rows="6">${escapeHtml(preview.skippedSchedules.join("\n"))}</textarea></details></div>` : ""}${preview.warnings.length ? `<details class="money-warning"><summary>Autres avertissements (${preview.warnings.length})</summary><ul>${preview.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("")}</ul></details>` : ""}<div class="money-accounts">${preview.accounts.map((account) => `<div class="money-account"><label><input type="checkbox" name="account" value="${account.id}" checked> <strong>${escapeHtml(account.name)}</strong></label><span>${account.count} opérations · Solde initial ${euro(account.openingBalance)} · Solde calculé ${euro(account.balance)}</span><label>Type <select data-kind="${account.id}">${accountKindOptions()}</select></label></div>`).join("") || "<p>Aucun compte bancaire importable.</p>"}</div><details><summary>Voir les catégories (${preview.categories.length})</summary><ul>${preview.categories.map((category) => `<li>${escapeHtml(category.parentId === null ? category.name : `${preview.categories.find((parent) => parent.id === category.parentId)?.name ?? "?"} · ${category.name}`)}</li>`).join("")}</ul></details><details><summary>Voir les opérations (${preview.operations.length})</summary><ul>${preview.operations
-      .slice(0, 100)
-      .map(
-        (operation) =>
-          `<li>${escapeHtml(operation.date)} · ${escapeHtml(preview.accounts.find((account) => account.id === operation.accountId)?.name ?? "Compte")} · ${escapeHtml(operation.label)} · ${escapeHtml(operation.splits?.length ? "Ventilée" : operation.category)} · ${euro(operation.amount)}${operation.reference ? ` · Réf. ${escapeHtml(displayReference(operation.reference))}` : ""}${operation.splits?.length ? `<ul>${operation.splits.map((part) => `<li>${escapeHtml(part.category)} · ${euro(part.amount)}${part.note ? ` · ${escapeHtml(part.note)}` : ""}</li>`).join("")}</ul>` : ""}</li>`,
-      )
-      .join(
-        "",
-      )}</ul>${preview.operations.length > 100 ? "<p>Les 100 premières opérations sont affichées.</p>" : ""}</details><details><summary>Voir les échéances (${preview.schedules.length})</summary><ul>${preview.schedules.map((item) => `<li>${escapeHtml(item.nextDue)} · ${escapeHtml(item.label)} · ${euro(item.amount)} · ${escapeHtml(item.frequency)}${item.anchorDay ? ` · Jour de référence : ${item.anchorDay}` : ""}${item.estimated ? " · Montant estimé" : ""}${item.note ? ` · Commentaire : ${escapeHtml(item.note)}` : ""}${item.endDate ? ` · Jusqu’au ${escapeHtml(item.endDate.split("-").reverse().join("/"))}` : ""}${item.destinationAccountId != null ? " · Virement" : ""} · ${item.paymentMethod === "cheque" ? "Par chèque" : item.paymentMethod === "automatic" ? "Prélèvt/Virement auto." : item.paymentMethod === "income_payment" ? "Versement" : "Méthode à vérifier"}</li>`).join("")}</ul></details><p>Pour importer un virement, enregistré ou récurrent, sélectionnez ses deux comptes. Les références Money sont conservées séparément des commentaires et des numéros de chèque. Les placements ne sont pas importés.</p><p class="editor-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button cancel-money">Annuler</button>${otherLocationButton}<button type="submit" class="primary-button" ${importDisabled}>${importLabel}</button></div></form>`;
+    dialog.innerHTML = `
+      <form>
+        <div class="dialog-heading">
+          <h2>Importer un fichier Money</h2>
+          <button type="button" class="dialog-close" aria-label="Fermer">×</button>
+        </div>
+        <p>Choisissez les comptes bancaires à importer.</p>
+        <p>${preview.categories.length} catégories et sous-catégories · ${preview.transfers.length} virement${preview.transfers.length === 1 ? "" : "s"} enregistré${preview.transfers.length === 1 ? "" : "s"} · ${preview.schedules.length} échéances détectées.</p>
+        ${
+          preview.skippedSchedules.length
+            ? `
+          <div class="money-warning">
+            <strong>${preview.skippedSchedules.length} échéance${preview.skippedSchedules.length === 1 ? "" : "s"} ne ${preview.skippedSchedules.length === 1 ? "sera" : "seront"} pas importée${preview.skippedSchedules.length === 1 ? "" : "s"}.</strong>
+            <details>
+              <summary>Voir le détail des échéances non importées</summary>
+              <p>Sélectionnez et copiez ce texte pour conserver les détails.</p>
+              <textarea class="money-skipped-details" readonly aria-label="Détail des échéances non importées" rows="6">${escapeHtml(preview.skippedSchedules.join("\n"))}</textarea>
+            </details>
+          </div>`
+            : ""
+        }
+        ${
+          preview.warnings.length
+            ? `
+          <details class="money-warning">
+            <summary>Autres avertissements (${preview.warnings.length})</summary>
+            <ul>${preview.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("")}</ul>
+          </details>`
+            : ""
+        }
+        <div class="money-accounts">
+          ${
+            preview.accounts
+              .map(
+                (account) => `
+            <div class="money-account">
+              <label>
+                <input type="checkbox" name="account" value="${account.id}" checked>
+                <strong>${escapeHtml(account.name)}</strong>
+              </label>
+              <span>${account.count} opérations · Solde initial ${euro(account.openingBalance)} · Solde calculé ${euro(account.balance)}</span>
+              <label>Type <select data-kind="${account.id}">${accountKindOptions()}</select></label>
+            </div>`,
+              )
+              .join("") || "<p>Aucun compte bancaire importable.</p>"
+          }
+        </div>
+        <details>
+          <summary>Voir les catégories (${preview.categories.length})</summary>
+          <ul>
+            ${preview.categories.map((category) => `<li>${escapeHtml(category.parentId === null ? category.name : `${preview.categories.find((parent) => parent.id === category.parentId)?.name ?? "?"} · ${category.name}`)}</li>`).join("")}
+          </ul>
+        </details>
+        <details>
+          <summary>Voir les opérations (${preview.operations.length})</summary>
+          <ul>
+            ${preview.operations
+              .slice(0, 100)
+              .map(
+                (operation) =>
+                  `<li>${escapeHtml(operation.date)} · ${escapeHtml(preview.accounts.find((account) => account.id === operation.accountId)?.name ?? "Compte")} · ${escapeHtml(operation.label)}
+                    · ${escapeHtml(operation.splits?.length ? "Ventilée" : operation.category)} · ${euro(operation.amount)}${operation.reference ? ` · Réf. ${escapeHtml(displayReference(operation.reference))}` : ""}
+                    ${
+                      operation.splits?.length
+                        ? `
+                      <ul>
+                        ${operation.splits.map((part) => `<li>${escapeHtml(part.category)} · ${euro(part.amount)}${part.note ? ` · ${escapeHtml(part.note)}` : ""}</li>`).join("")}
+                      </ul>`
+                        : ""
+                    }</li>`,
+              )
+              .join("")}
+          </ul>
+          ${preview.operations.length > 100 ? "<p>Les 100 premières opérations sont affichées.</p>" : ""}
+        </details>
+        <details>
+          <summary>Voir les échéances (${preview.schedules.length})</summary>
+          <ul>
+            ${preview.schedules
+              .map(
+                (item) => `<li>${escapeHtml(item.nextDue)}
+                    · ${escapeHtml(item.label)} · ${euro(item.amount)} · ${escapeHtml(item.frequency)}${item.anchorDay ? ` · Jour de référence : ${item.anchorDay}` : ""}${item.estimated ? " · Montant estimé" : ""}${item.note ? ` · Commentaire : ${escapeHtml(item.note)}` : ""}${item.endDate ? ` · Jusqu’au ${escapeHtml(item.endDate.split("-").reverse().join("/"))}` : ""}${item.destinationAccountId != null ? " · Virement" : ""}
+                    · ${item.paymentMethod === "cheque" ? "Par chèque" : item.paymentMethod === "automatic" ? "Prélèvt/Virement auto." : item.paymentMethod === "income_payment" ? "Versement" : "Méthode à vérifier"}</li>`,
+              )
+              .join("")}
+          </ul>
+        </details>
+        <p>Pour importer un virement, enregistré ou récurrent, sélectionnez ses deux comptes. Les références Money sont conservées séparément des commentaires et des numéros de chèque. Les placements ne sont pas importés.</p>
+        <p class="editor-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button cancel-money">Annuler</button>
+          ${otherLocationButton}
+          <button type="submit" class="primary-button" ${importDisabled}>${importLabel}</button>
+        </div>
+      </form>`;
     document.body.append(dialog);
     const close = () => {
       dialog.close();

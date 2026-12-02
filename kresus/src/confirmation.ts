@@ -4,7 +4,15 @@ export function confirmAction(title: string, message: string, action: string): P
     const dialog = document.createElement("dialog");
     dialog.className = "confirmation-dialog";
     dialog.setAttribute("aria-labelledby", "confirmation-title");
-    dialog.innerHTML = `<div class="delete-confirmation"><h2 id="confirmation-title"></h2><p class="confirmation-message delete-confirmation-message"></p><div class="dialog-actions"><button type="button" class="secondary-button confirmation-cancel" autofocus>Annuler</button><button type="button" class="primary-button confirmation-accept"></button></div></div>`;
+    dialog.innerHTML = `
+      <div class="delete-confirmation">
+        <h2 id="confirmation-title"></h2>
+        <p class="confirmation-message delete-confirmation-message"></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button confirmation-cancel" autofocus>Annuler</button>
+          <button type="button" class="primary-button confirmation-accept"></button>
+        </div>
+      </div>`;
     dialog.querySelector("h2")!.textContent = title;
     dialog.querySelector(".confirmation-message")!.textContent = message;
     dialog.querySelector(".confirmation-accept")!.textContent = action;

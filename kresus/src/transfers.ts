@@ -30,8 +30,10 @@ export async function openTransferEditor(
   cancel: () => void,
   saved: () => Promise<void>,
 ) {
-  panel.innerHTML =
-    '<h2>Modifier le virement</h2><p>Chargement…</p><button type="button" class="secondary-button cancel-editor">Annuler</button>';
+  panel.innerHTML = `
+      <h2>Modifier le virement</h2>
+      <p>Chargement…</p>
+      <button type="button" class="secondary-button cancel-editor">Annuler</button>`;
   panel.querySelector(".cancel-editor")!.addEventListener("click", cancel);
   try {
     const transfer = await invoke<Transfer>("get_transfer", { id });
@@ -44,17 +46,24 @@ export async function openTransferEditor(
             `<option value="${escapeHtml(account.id)}" ${account.id === selected ? "selected" : ""}>${escapeHtml(account.name)}</option>`,
         )
         .join("");
-    panel.innerHTML = `<h2>Modifier le virement</h2>
+    panel.innerHTML = `
+      <h2>Modifier le virement</h2>
       <form class="transaction-editor transfer-editor">
         <label>Date<input name="date" type="date" min="${MIN_CALENDAR_DATE}" required value="${escapeHtml(transfer.date)}"></label>
         <label>Compte débité<select name="sourceId" required>${options(transfer.sourceId)}</select></label>
         <label>Compte crédité<select name="destinationId" required>${options(transfer.destinationId)}</select></label>
-        <div class="category-picker"><label>Catégorie<select name="category" required>${categoryOptions(transfer.category)}</select></label><button type="button" class="secondary-button add-category" aria-label="Ajouter une catégorie" title="Ajouter une catégorie">+</button></div>
+        <div class="category-picker">
+          <label>Catégorie<select name="category" required>${categoryOptions(transfer.category)}</select></label>
+          <button type="button" class="secondary-button add-category" aria-label="Ajouter une catégorie" title="Ajouter une catégorie">+</button>
+        </div>
         <label>Montant (€)<input name="amount" type="text" inputmode="decimal" required value="${centsInput(transfer.amount)}"></label>
         <label>Réf. / N° chèque du débit<input name="debitReference" maxlength="${REFERENCE_LIMIT}" value="${escapeHtml(displayReference(transfer.debitReference ?? ""))}"></label>
         <label>Réf. / N° chèque du crédit<input name="creditReference" maxlength="${REFERENCE_LIMIT}" value="${escapeHtml(displayReference(transfer.creditReference ?? ""))}"></label>
         <label class="editor-note">Commentaire<textarea name="note" rows="2" placeholder="Ajouter un commentaire (facultatif)">${escapeHtml(transfer.note)}</textarea></label>
-        <div class="editor-actions"><button type="submit" class="primary-button">Enregistrer</button><button type="button" class="secondary-button cancel-editor">Annuler</button></div>
+        <div class="editor-actions">
+          <button type="submit" class="primary-button">Enregistrer</button>
+          <button type="button" class="secondary-button cancel-editor">Annuler</button>
+        </div>
         <p class="editor-error" role="alert"></p>
       </form>`;
     const form = panel.querySelector<HTMLFormElement>(".transfer-editor")!;
@@ -96,7 +105,10 @@ export async function openTransferEditor(
     });
   } catch (reason) {
     if (!panel.isConnected) return;
-    panel.innerHTML = `<h2>Modifier le virement</h2><p class="editor-error" role="alert">Chargement impossible : ${escapeHtml(String(reason))}</p><button type="button" class="secondary-button cancel-editor">Annuler</button>`;
+    panel.innerHTML = `
+      <h2>Modifier le virement</h2>
+      <p class="editor-error" role="alert">Chargement impossible : ${escapeHtml(String(reason))}</p>
+      <button type="button" class="secondary-button cancel-editor">Annuler</button>`;
     panel.querySelector(".cancel-editor")!.addEventListener("click", cancel);
     if (keyboard) panel.querySelector<HTMLButtonElement>(".cancel-editor")!.focus();
   }

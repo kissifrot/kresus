@@ -98,9 +98,9 @@ describe("spending report", () => {
     );
     const rows = Array.from(document.querySelectorAll(".spending-row"), (row) => row.textContent);
     expect(rows).toEqual([
-      expect.stringMatching(/Alimentation.*80,01/),
-      expect.stringMatching(/Entretien.*22,99/),
-      expect.stringMatching(/Remise.*-3,00/),
+      expect.stringMatching(/Alimentation.*80,01/s),
+      expect.stringMatching(/Entretien.*22,99/s),
+      expect.stringMatching(/Remise.*-3,00/s),
     ]);
     expect(document.querySelectorAll(".spending-chart circle")).toHaveLength(2);
   });

@@ -2643,3 +2643,22 @@ tr[data-transaction].editing {
 .split-balance {
   align-self: center;
 }
+
+.payee-suggestions {
+  max-height: min(12rem, 24vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dfe5df;
+  border-radius: 5px;
+  background: white;
+  font-size: 13px;
+}
+.payee-suggestions [role="option"] {
+  padding: 6px 9px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.payee-suggestions [role="option"]:hover,
+.payee-suggestions [aria-selected="true"] {
+  background: #e8f3ea;
+}

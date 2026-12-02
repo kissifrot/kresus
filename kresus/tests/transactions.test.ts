@@ -984,6 +984,15 @@ describe("transaction register", () => {
         { id: "two", name: "Épargne", kind: "Épargne", openingBalance: 0, bank: "" },
       ],
       transactions: [
+        ...Array.from({ length: 1200 }, (_, i) => ({
+          id: `payee-${i}`,
+          accountId: "two",
+          date: "2027-01-01",
+          label: `Commerce ${i}`,
+          category: "Divers",
+          amount: -10,
+          reconciled: false,
+        })),
         {
           id: "other",
           accountId: "two",
@@ -997,14 +1006,28 @@ describe("transaction register", () => {
     });
     click("#new-transaction");
     const form = document.querySelector<HTMLFormElement>("#transaction-form")!;
-    expect(field(form, "label").getAttribute("list")).toBe("payee-suggestions");
+    field(form, "label").focus();
+    expect(field(form, "label").getAttribute("aria-controls")).toBe("payee-suggestions");
     await vi.waitFor(() =>
       expect(
-        [...form.querySelectorAll<HTMLOptionElement>("#payee-suggestions option")].map(
-          (option) => option.value,
+        [...form.querySelectorAll('#payee-suggestions [role="option"]')].map(
+          (option) => option.textContent,
         ),
       ).toContain("Marché <bio>"),
     );
+    const list = form.querySelector<HTMLElement>("#payee-suggestions")!;
+    expect(list.children).toHaveLength(1201);
+    const input = field(form, "label");
+    input.value = "arche";
+    input.dispatchEvent(new Event("input"));
+    expect(list.children).toHaveLength(1);
+    const match = list.firstElementChild as HTMLElement;
+    match.scrollIntoView = vi.fn();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    expect(input.getAttribute("aria-activedescendant")).toBe(match.id);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(input.value).toBe("Marché <bio>");
+    expect(list.hidden).toBe(true);
     expect(invoke).toHaveBeenCalledWith("list_payees");
     field(form, "label").value = "Nouveau destinataire";
     field(form, "date").value = "2027-01-02";
@@ -1014,10 +1037,11 @@ describe("transaction register", () => {
       expect(document.querySelector("tbody")?.textContent).toContain("Nouveau destinataire"),
     );
     click("#new-transaction");
+    document.querySelector<HTMLInputElement>('#transaction-form input[name="label"]')!.focus();
     await vi.waitFor(() =>
       expect(
-        [...document.querySelectorAll<HTMLOptionElement>("#payee-suggestions option")].map(
-          (option) => option.value,
+        [...document.querySelectorAll('#payee-suggestions [role="option"]')].map(
+          (option) => option.textContent,
         ),
       ).toContain("Nouveau destinataire"),
     );
@@ -1053,16 +1077,18 @@ describe("transaction register", () => {
     click('tr[data-transaction="original"] td.date-cell');
     const form = document.querySelector<HTMLFormElement>(".transaction-editor")!;
     expect(field(form, "label").value).toBe("Libellé initial");
-    expect(field(form, "label").getAttribute("list")).toBe("edit-payee-suggestions");
-    field(form, "label").value = "Nouveau libellé";
+    expect(field(form, "label").getAttribute("aria-controls")).toBe("edit-payee-suggestions");
+    field(form, "label").value = "marche";
+    field(form, "label").focus();
     await vi.waitFor(() =>
       expect(
-        [...form.querySelectorAll<HTMLOptionElement>("#edit-payee-suggestions option")].map(
-          (option) => option.value,
+        [...form.querySelectorAll('#edit-payee-suggestions [role="option"]')].map(
+          (option) => option.textContent,
         ),
       ).toContain("Marché <bio>"),
     );
-    expect(field(form, "label").value).toBe("Nouveau libellé");
+    expect(field(form, "label").value).toBe("marche");
+    field(form, "label").value = "Nouveau libellé";
     submit(form);
     await vi.waitFor(() =>
       expect(document.querySelector("tbody")?.textContent).toContain("Nouveau libellé"),

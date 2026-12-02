@@ -121,16 +121,49 @@ export function bindBalanceForecast() {
       const negative = points.filter(
         (p) => p.balance < 0 && (p.movements.length || p === points[0]),
       );
-      panel.innerHTML = `<div class="balance-history-heading"><div><h2>Prévision du solde</h2><p>Sur trois mois · opérations et échéances connues · retards inclus dès aujourd’hui</p></div><strong>${euro(points[points.length - 1]!.balance)}</strong></div><div class="balance-history-chart"><div class="balance-history-axis"><span>${euro(high)}</span><span>${euro(low)}</span></div><div class="balance-history-plot"><svg viewBox="0 0 600 132" preserveAspectRatio="none" role="group" aria-label="Prévision du solde"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${points.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="${p.movements.length ? 5 : 3}" fill="currentColor" ${p.movements.length ? `class="forecast-point" data-point="${i}" tabindex="0" role="button" aria-label="${escapeHtml(displayDate(p.date))} : ${escapeHtml(euro(p.balance))}"` : ""}/>`).join("")}</svg><div class="balance-history-dates"><span>${escapeHtml(displayDate(today))}</span><span>${escapeHtml(displayDate(forecastEnd(today)))}</span></div></div></div><p class="forecast-negative">${negative.length ? `Solde négatif : ${negative.map((p) => escapeHtml(displayDate(p.date))).join(", ")}` : "Aucun solde négatif prévu."}</p><div class="forecast-days">${
-        points
-          .map((p, i) => ({ p, i }))
-          .filter(({ p }) => p.movements.length)
-          .map(
-            ({ p, i }) =>
-              `<details data-detail="${i}"><summary>${escapeHtml(displayDate(p.date))} · ${escapeHtml(euro(p.balance))}</summary><ul>${p.movements.map((m) => `<li>${escapeHtml(m.source!)}${m.overdue ? ` en retard du ${escapeHtml(displayDate(m.date))}` : ""} : ${escapeHtml(m.label)} · ${escapeHtml(euro(m.amount))}</li>`).join("")}</ul></details>`,
-          )
-          .join("") || "<p>Aucune opération ou échéance prévue.</p>"
-      }</div>`;
+      panel.innerHTML = `
+        <div class="balance-history-heading">
+          <div>
+            <h2>Prévision du solde</h2>
+            <p>Sur trois mois · opérations et échéances connues · retards inclus dès aujourd’hui</p>
+          </div>
+          <strong>${euro(points[points.length - 1]!.balance)}</strong>
+        </div>
+        <div class="balance-history-chart">
+          <div class="balance-history-axis">
+            <span>${euro(high)}</span>
+            <span>${euro(low)}</span>
+          </div>
+          <div class="balance-history-plot">
+            <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="group" aria-label="Prévision du solde">
+              <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              ${points.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="${p.movements.length ? 5 : 3}" fill="currentColor" ${p.movements.length ? `class="forecast-point" data-point="${i}" tabindex="0" role="button" aria-label="${escapeHtml(displayDate(p.date))} : ${escapeHtml(euro(p.balance))}"` : ""}/>`).join("")}
+            </svg>
+            <div class="balance-history-dates">
+              <span>${escapeHtml(displayDate(today))}</span>
+              <span>${escapeHtml(displayDate(forecastEnd(today)))}</span>
+            </div>
+          </div>
+        </div>
+        <p class="forecast-negative">${negative.length ? `Solde négatif : ${negative.map((p) => escapeHtml(displayDate(p.date))).join(", ")}` : "Aucun solde négatif prévu."}</p>
+        <div class="forecast-days">
+          ${
+            points
+              .map((p, i) => ({ p, i }))
+              .filter(({ p }) => p.movements.length)
+              .map(
+                ({ p, i }) =>
+                  `
+            <details data-detail="${i}">
+              <summary>${escapeHtml(displayDate(p.date))} · ${escapeHtml(euro(p.balance))}</summary>
+              <ul>
+                ${p.movements.map((m) => `<li>${escapeHtml(m.source!)}${m.overdue ? ` en retard du ${escapeHtml(displayDate(m.date))}` : ""} : ${escapeHtml(m.label)} · ${escapeHtml(euro(m.amount))}</li>`).join("")}
+              </ul>
+            </details>`,
+              )
+              .join("") || "<p>Aucune opération ou échéance prévue.</p>"
+          }
+        </div>`;
       panel.querySelectorAll<SVGElement>(".forecast-point").forEach((point) => {
         const openDetail = () => {
           const detail = panel.querySelector<HTMLDetailsElement>(

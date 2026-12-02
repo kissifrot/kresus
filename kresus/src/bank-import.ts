@@ -123,10 +123,18 @@ function renderRow(row: StatementRow, index: number, choice: Choice | null, sele
   const checkbox = row.duplicate
     ? ""
     : `<input type="checkbox" data-bank-select="${index}" aria-label="Sélectionner la ligne ${index + 1}, ${label}" ${selected ? "checked" : ""}>`;
-  return `<tr><td class="bank-import-select">${checkbox}</td><td class="date-cell">${dateLabel(row.date)}</td>
-    <td class="bank-import-label"><strong>${label}</strong>${row.reference ? `<small>Réf. ${escapeHtml(row.reference)}</small>` : ""}${row.note ? `<small>${escapeHtml(row.note)}</small>` : ""}</td>
-    <td class="amount ${row.amount < 0 ? "debit" : "credit"}">${euro(row.amount)}</td>
-    <td class="bank-import-decision">${action}</td></tr>`;
+  return `
+    <tr>
+      <td class="bank-import-select">${checkbox}</td>
+      <td class="date-cell">${dateLabel(row.date)}</td>
+      <td class="bank-import-label">
+        <strong>${label}</strong>
+        ${row.reference ? `<small>Réf. ${escapeHtml(row.reference)}</small>` : ""}
+        ${row.note ? `<small>${escapeHtml(row.note)}</small>` : ""}
+      </td>
+      <td class="amount ${row.amount < 0 ? "debit" : "credit"}">${euro(row.amount)}</td>
+      <td class="bank-import-decision">${action}</td>
+    </tr>`;
 }
 
 function showPreview(view: Element, account: Account, preview: StatementPreview) {
@@ -156,59 +164,79 @@ function showPreview(view: Element, account: Account, preview: StatementPreview)
   const dialog = document.createElement("dialog");
   dialog.className = "bank-import-dialog";
   dialog.setAttribute("aria-labelledby", "bank-import-title");
-  dialog.innerHTML = `<form>
-    <div class="bank-import-content">
-      <div class="dialog-heading"><h2 id="bank-import-title">Importer un relevé bancaire</h2><button type="button" class="dialog-close" aria-label="Fermer">×</button></div>
-      <div class="bank-import-source">
-        <p><strong>Compte de destination</strong> · ${escapeHtml(account.name)}</p>
-        <p><strong>Relevé OFX</strong> · ${escapeHtml(preview.fileName)} · Compte ${escapeHtml(preview.bankAccount)} · Banque ${escapeHtml(preview.bankId)}</p>
-        ${preview.closing.amount !== null ? `<p><strong>Solde de clôture</strong> · ${euro(preview.closing.amount)}${preview.closing.date ? ` au ${dateLabel(preview.closing.date)}` : ""}</p>` : ""}
+  dialog.innerHTML = `
+    <form>
+      <div class="bank-import-content">
+        <div class="dialog-heading">
+          <h2 id="bank-import-title">Importer un relevé bancaire</h2>
+          <button type="button" class="dialog-close" aria-label="Fermer">×</button>
+        </div>
+        <div class="bank-import-source">
+          <p><strong>Compte de destination</strong> · ${escapeHtml(account.name)}</p>
+          <p><strong>Relevé OFX</strong> · ${escapeHtml(preview.fileName)} · Compte ${escapeHtml(preview.bankAccount)} · Banque ${escapeHtml(preview.bankId)}</p>
+          ${preview.closing.amount !== null ? `<p><strong>Solde de clôture</strong> · ${euro(preview.closing.amount)}${preview.closing.date ? ` au ${dateLabel(preview.closing.date)}` : ""}</p>` : ""}
         ${
           account.accountNumber &&
           account.accountNumber.replace(/\s/g, "") !== preview.bankAccount.replace(/\s/g, "")
             ? '<p class="money-warning">Le numéro du relevé diffère du numéro enregistré dans Kresus. Vérifiez le compte de destination.</p>'
             : ""
         }
-        <p>Kresus propose les opérations de même montant et de même sens, à ${preview.matchDays} jours près. Rapprocher une ligne pointe l’opération existante.</p>
+          <p>Kresus propose les opérations de même montant et de même sens, à ${preview.matchDays} jours près. Rapprocher une ligne pointe l’opération existante.</p>
+        </div>
+        <div class="table-wrap bank-import-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="bank-import-select">
+                  <input type="checkbox" id="bank-import-select-all" aria-label="Tout sélectionner" title="Tout sélectionner (toutes les pages du filtre)">
+                </th>
+                <th scope="col">DATE</th>
+                <th scope="col">LIBELLÉ</th>
+                <th scope="col" class="right">MONTANT</th>
+                <th scope="col">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="bank-import-lines"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span id="bank-import-range" role="status"></span>
+          <div class="pagination" hidden>
+            <button type="button" id="bank-import-previous" aria-label="Page précédente">‹</button>
+            <strong id="bank-import-page-number"></strong>
+            <button type="button" id="bank-import-next" aria-label="Page suivante">›</button>
+          </div>
+        </div>
+        <div id="bank-import-summary" role="group" aria-label="Filtrer les lignes du relevé">
+          ${Object.keys(summaryLabels)
+            .map(
+              (key) =>
+                `<button type="button" class="secondary-button" data-bank-filter="${key}" aria-pressed="false" aria-controls="bank-import-lines"></button>`,
+            )
+            .join("")}
+        </div>
+        <p id="bank-import-totals" class="visually-hidden" role="status"></p>
+        <div id="bank-import-bulk-actions" role="group" aria-label="Choisir une action pour toutes les lignes à vérifier" hidden>
+          <button type="button" class="secondary-button" id="bank-import-match-pending" hidden>Rapprocher les correspondances uniques</button>
+          <button type="button" class="secondary-button" id="bank-import-add-pending">Ajouter les lignes à vérifier</button>
+          <button type="button" class="secondary-button" id="bank-import-skip-pending">Ignorer les lignes à vérifier</button>
+        </div>
+        <div id="bank-import-selection-actions" role="group" aria-label="Actions sur la sélection" hidden>
+          <span id="bank-import-selection-count" role="status"></span>
+          <button type="button" class="secondary-button" id="bank-import-match-selection" hidden>Rapprocher les correspondances uniques de la sélection</button>
+          <button type="button" class="secondary-button" id="bank-import-add-selection">Ajouter la sélection</button>
+          <button type="button" class="secondary-button" id="bank-import-skip-selection">Ignorer la sélection</button>
+          <button type="button" class="secondary-button" id="bank-import-clear-selection">Désélectionner tout</button>
+        </div>
+        <p class="editor-error" role="alert"></p>
       </div>
-      <div class="table-wrap bank-import-table">
-        <table><thead><tr><th scope="col" class="bank-import-select"><input type="checkbox" id="bank-import-select-all" aria-label="Tout sélectionner" title="Tout sélectionner (toutes les pages du filtre)"></th><th scope="col">DATE</th><th scope="col">LIBELLÉ</th><th scope="col" class="right">MONTANT</th><th scope="col">ACTION</th></tr></thead><tbody id="bank-import-lines"></tbody></table>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" id="bank-import-review">Voir la prochaine ligne à vérifier</button>
+        <button type="button" class="secondary-button" id="bank-import-cancel">Annuler</button>
+        <button type="submit" class="primary-button" id="bank-import-balance" hidden>Vérifier le solde</button>
+        <button type="submit" class="primary-button" id="bank-import-confirm">Confirmer l’import</button>
       </div>
-      <div class="table-footer"><span id="bank-import-range" role="status"></span><div class="pagination" hidden>
-        <button type="button" id="bank-import-previous" aria-label="Page précédente">‹</button>
-        <strong id="bank-import-page-number"></strong>
-        <button type="button" id="bank-import-next" aria-label="Page suivante">›</button>
-      </div></div>
-      <div id="bank-import-summary" role="group" aria-label="Filtrer les lignes du relevé">
-        ${Object.keys(summaryLabels)
-          .map(
-            (key) =>
-              `<button type="button" class="secondary-button" data-bank-filter="${key}" aria-pressed="false" aria-controls="bank-import-lines"></button>`,
-          )
-          .join("")}
-      </div>
-      <p id="bank-import-totals" class="visually-hidden" role="status"></p>
-      <div id="bank-import-bulk-actions" role="group" aria-label="Choisir une action pour toutes les lignes à vérifier" hidden>
-        <button type="button" class="secondary-button" id="bank-import-match-pending" hidden>Rapprocher les correspondances uniques</button>
-        <button type="button" class="secondary-button" id="bank-import-add-pending">Ajouter les lignes à vérifier</button>
-        <button type="button" class="secondary-button" id="bank-import-skip-pending">Ignorer les lignes à vérifier</button>
-      </div>
-      <div id="bank-import-selection-actions" role="group" aria-label="Actions sur la sélection" hidden>
-        <span id="bank-import-selection-count" role="status"></span>
-        <button type="button" class="secondary-button" id="bank-import-match-selection" hidden>Rapprocher les correspondances uniques de la sélection</button>
-        <button type="button" class="secondary-button" id="bank-import-add-selection">Ajouter la sélection</button>
-        <button type="button" class="secondary-button" id="bank-import-skip-selection">Ignorer la sélection</button>
-        <button type="button" class="secondary-button" id="bank-import-clear-selection">Désélectionner tout</button>
-      </div>
-      <p class="editor-error" role="alert"></p>
-    </div>
-    <div class="dialog-actions">
-      <button type="button" class="secondary-button" id="bank-import-review">Voir la prochaine ligne à vérifier</button>
-      <button type="button" class="secondary-button" id="bank-import-cancel">Annuler</button>
-      <button type="submit" class="primary-button" id="bank-import-balance" hidden>Vérifier le solde</button>
-      <button type="submit" class="primary-button" id="bank-import-confirm">Confirmer l’import</button>
-    </div>
-  </form>`;
+    </form>`;
   view.append(dialog);
   const tableWrap = dialog.querySelector<HTMLElement>(".bank-import-table")!;
   const table = tableWrap.querySelector("tbody")!;

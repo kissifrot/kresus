@@ -1,4 +1,4 @@
-import { REFERENCE_LIMIT, TEXT_NAME_LIMIT } from "./text-limits";
+import { REFERENCE_LIMIT } from "./text-limits";
 import { invoke } from "@tauri-apps/api/core";
 import {
   transactions,
@@ -23,7 +23,7 @@ import {
 import { rememberViewedAccount, render } from "./accounts";
 import { bindCategoryCreation, categoryOptions } from "./categories";
 import { openTransferEditor } from "./transfers";
-import { loadPayeeSuggestions } from "./payees";
+import { loadPayeeSuggestions, payeeField } from "./payees";
 import { bindSplitEditor, splitControls } from "./transaction-splits";
 
 type TransactionFilter =
@@ -134,7 +134,14 @@ export function renderAmountFilterDialog(allAccounts = false) {
   return renderRegisterFilterDialog(
     "amount-filter",
     "Filtrer par montant",
-    `<label>Critère<select name="mode"><option value="exact">Montant exact</option><option value="range">Intervalle</option></select></label>
+    `
+      <label>
+        Critère
+        <select name="mode">
+          <option value="exact">Montant exact</option>
+          <option value="range">Intervalle</option>
+        </select>
+      </label>
       <label id="amount-filter-exact">Montant (€)<input name="exact" type="text" inputmode="decimal" placeholder="0,00"></label>
       <div class="form-row" id="amount-filter-range" hidden>
         <label>Minimum (€)<input name="min" type="text" inputmode="decimal" placeholder="Sans minimum"></label>
@@ -167,19 +174,20 @@ export function renderPeriodFilterDialog() {
   return renderRegisterFilterDialog(
     "period-filter",
     "Filtrer par période",
-    `<div class="form-row">
-      <label>Date de début<input name="start" type="date" min="${MIN_CALENDAR_DATE}" max="9999-12-31"></label>
-      <label>Date de fin<input name="end" type="date" min="${MIN_CALENDAR_DATE}" max="9999-12-31"></label>
-    </div>
-    <div class="period-shortcuts" role="group" aria-label="Raccourcis de période">
-      ${periodShortcuts
-        .map(
-          ({ id, label }) =>
-            `<button type="button" class="secondary-button" data-period-shortcut="${id}">${label}</button>`,
-        )
-        .join("")}
-    </div>
-    <p class="register-filter-help">Les deux dates sont facultatives et incluses dans la période.</p>`,
+    `
+      <div class="form-row">
+        <label>Date de début<input name="start" type="date" min="${MIN_CALENDAR_DATE}" max="9999-12-31"></label>
+        <label>Date de fin<input name="end" type="date" min="${MIN_CALENDAR_DATE}" max="9999-12-31"></label>
+      </div>
+      <div class="period-shortcuts" role="group" aria-label="Raccourcis de période">
+        ${periodShortcuts
+          .map(
+            ({ id, label }) =>
+              `<button type="button" class="secondary-button" data-period-shortcut="${id}">${label}</button>`,
+          )
+          .join("")}
+      </div>
+      <p class="register-filter-help">Les deux dates sont facultatives et incluses dans la période.</p>`,
   );
 }
 
@@ -423,13 +431,19 @@ export function bindTransactionActions() {
         <h2>Modifier l’opération</h2>
         <form class="transaction-editor">
           <label>Date<input name="date" type="date" min="${MIN_CALENDAR_DATE}" required value="${escapeHtml(item.date)}"></label>
-          <label>Tiers<input name="label" list="edit-payee-suggestions" required maxlength="${TEXT_NAME_LIMIT}" value="${escapeHtml(item.label)}"><datalist id="edit-payee-suggestions"></datalist></label>
-          <div class="category-picker"><label>Catégorie<select name="category" required>${categoryOptions(item.splits?.[0]?.category ?? item.category, item.amount > 0 ? "credit" : "debit")}</select></label><button type="button" class="secondary-button add-category" aria-label="Ajouter une catégorie" title="Ajouter une catégorie">+</button></div>
+          ${payeeField("edit-payee-suggestions", item.label)}
+          <div class="category-picker">
+            <label>Catégorie<select name="category" required>${categoryOptions(item.splits?.[0]?.category ?? item.category, item.amount > 0 ? "credit" : "debit")}</select></label>
+            <button type="button" class="secondary-button add-category" aria-label="Ajouter une catégorie" title="Ajouter une catégorie">+</button>
+          </div>
           <label>Réf. / N° chèque<input name="reference" maxlength="${REFERENCE_LIMIT}" value="${escapeHtml(initialReference)}"></label>
-          <label>Type<select name="type">
-            <option value="debit" ${item.amount < 0 ? "selected" : ""}>Débit</option>
-            <option value="credit" ${item.amount > 0 ? "selected" : ""}>Crédit</option>
-          </select></label>
+          <label>
+            Type
+            <select name="type">
+              <option value="debit" ${item.amount < 0 ? "selected" : ""}>Débit</option>
+              <option value="credit" ${item.amount > 0 ? "selected" : ""}>Crédit</option>
+            </select>
+          </label>
           <label>Montant (€)<input name="amount" type="text" inputmode="decimal" required value="${centsInput(Math.abs(item.amount))}"></label>
           ${splitControls}
           <label class="editor-note">Commentaire<textarea name="note" rows="2" placeholder="Ajouter un commentaire (facultatif)">${escapeHtml(item.note ?? "")}</textarea></label>
@@ -444,9 +458,7 @@ export function bindTransactionActions() {
       bindCategoryCreation(form);
       const splits = bindSplitEditor(form, item.splits, Math.sign(item.amount));
       if (keyboard) editor.querySelector<HTMLInputElement>('input[name="label"]')?.focus();
-      void loadPayeeSuggestions(
-        editor.querySelector<HTMLDataListElement>("#edit-payee-suggestions")!,
-      );
+      void loadPayeeSuggestions(editor.querySelector<HTMLElement>("#edit-payee-suggestions")!);
       editor.querySelector(".cancel-editor")?.addEventListener("click", () => {
         cancel();
       });
@@ -522,7 +534,7 @@ export function bindTransactionActions() {
   );
   document.querySelector("#new-transaction")?.addEventListener("click", () => {
     const dialog = document.querySelector<HTMLDialogElement>("#transaction-dialog")!;
-    const suggestions = dialog.querySelector<HTMLDataListElement>("#payee-suggestions")!;
+    const suggestions = dialog.querySelector<HTMLElement>("#payee-suggestions")!;
     creationForm.reset();
     resetCreationCategories();
     creationSplits.reset();

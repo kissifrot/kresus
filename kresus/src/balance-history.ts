@@ -47,8 +47,37 @@ export function bindBalanceHistory() {
           month: "short",
           year: "numeric",
         }).format(new Date(`${value}T12:00:00`));
-      panel.innerHTML = `<div class="balance-history-heading"><div><h2>Évolution du solde</h2><p>Opérations jusqu’au ${escapeHtml(new Intl.DateTimeFormat("fr-FR").format(new Date(`${last.date}T12:00:00`)))}</p></div><strong>${euro(last.balance)}</strong></div>
-        <div class="balance-history-chart"><div class="balance-history-axis"><span>${euro(high)}</span><span>${euro(low)}</span></div><div class="balance-history-plot"><svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Évolution quotidienne du solde du compte"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${points.map((point, index) => `<circle cx="${x(index).toFixed(1)}" cy="${y(point.balance).toFixed(1)}" r="4" fill="${index === points.length - 1 ? "currentColor" : "transparent"}"><title>${escapeHtml(date(point.date))} : ${escapeHtml(euro(point.balance))}</title></circle>`).join("")}</svg><div class="balance-history-dates"><span>${escapeHtml(date(points[0]!.date))}</span><span>${escapeHtml(date(last.date))}</span></div></div></div>`;
+      panel.innerHTML = `
+        <div class="balance-history-heading">
+          <div>
+            <h2>Évolution du solde</h2>
+            <p>Opérations jusqu’au ${escapeHtml(new Intl.DateTimeFormat("fr-FR").format(new Date(`${last.date}T12:00:00`)))}</p>
+          </div>
+          <strong>${euro(last.balance)}</strong>
+        </div>
+        <div class="balance-history-chart">
+          <div class="balance-history-axis">
+            <span>${euro(high)}</span>
+            <span>${euro(low)}</span>
+          </div>
+          <div class="balance-history-plot">
+            <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Évolution quotidienne du solde du compte">
+              <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              ${points
+                .map(
+                  (point, index) => `
+                <circle cx="${x(index).toFixed(1)}" cy="${y(point.balance).toFixed(1)}" r="4" fill="${index === points.length - 1 ? "currentColor" : "transparent"}">
+                  <title>${escapeHtml(date(point.date))} : ${escapeHtml(euro(point.balance))}</title>
+                </circle>`,
+                )
+                .join("")}
+            </svg>
+            <div class="balance-history-dates">
+              <span>${escapeHtml(date(points[0]!.date))}</span>
+              <span>${escapeHtml(date(last.date))}</span>
+            </div>
+          </div>
+        </div>`;
       panel.dataset.loaded = "true";
     } catch (error) {
       if (panel.isConnected)

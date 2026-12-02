@@ -34,7 +34,8 @@ function showReconciliation(draft: Draft) {
   if (!panel || !open) return;
   panel.hidden = false;
   open.hidden = true;
-  panel.innerHTML = `<div class="statement-reconciliation-heading">
+  panel.innerHTML = `
+    <div class="statement-reconciliation-heading">
       <h2>Rapprochement du relevé</h2>
       <button type="button" class="secondary-button" id="end-reconciliation">Fermer</button>
     </div>
@@ -42,8 +43,14 @@ function showReconciliation(draft: Draft) {
       <label>Date de clôture<input class="filter-button" id="reconciliation-date" type="date" min="${MIN_CALENDAR_DATE}" max="9999-12-31" required></label>
       <label>Solde de clôture (€)<input class="filter-button" id="reconciliation-amount" type="text" inputmode="decimal" placeholder="0,00"></label>
       <dl class="statement-reconciliation-totals" aria-live="polite" aria-atomic="true">
-        <div><dt>Solde pointé</dt><dd id="reconciliation-balance">—</dd></div>
-        <div><dt>Écart restant</dt><dd id="reconciliation-gap">—</dd></div>
+        <div>
+          <dt>Solde pointé</dt>
+          <dd id="reconciliation-balance">—</dd>
+        </div>
+        <div>
+          <dt>Écart restant</dt>
+          <dd id="reconciliation-gap">—</dd>
+        </div>
       </dl>
     </div>
     <p class="editor-error" role="alert"></p>`;

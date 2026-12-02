@@ -64,7 +64,15 @@ function categoryKind(value?: string): CategoryKind | null {
   return value === "debit" || value === "credit" ? value : null;
 }
 
-const categoryKindField = `<label class="category-kind-label">Groupe<select name="categoryKind"><option value="">Communes</option><option value="debit">Dépenses</option><option value="credit">Recettes</option></select></label>`;
+const categoryKindField = `
+  <label class="category-kind-label">
+    Groupe
+    <select name="categoryKind">
+      <option value="">Communes</option>
+      <option value="debit">Dépenses</option>
+      <option value="credit">Recettes</option>
+    </select>
+  </label>`;
 
 function bindCategoryKindField(form: HTMLFormElement) {
   const parent = form.elements.namedItem("parent") as HTMLSelectElement;
@@ -102,7 +110,27 @@ export function bindCategoryCreation(form: HTMLFormElement) {
   form.querySelector<HTMLButtonElement>(".add-category")!.addEventListener("click", () => {
     const dialog = document.createElement("dialog");
     const roots = categories.filter((category) => !category.parentId);
-    dialog.innerHTML = `<form id="quick-category-form"><div class="dialog-heading"><h2>Nouvelle catégorie</h2><button type="button" class="dialog-close" aria-label="Fermer">×</button></div><label>Nom<input name="name" maxlength="${TEXT_NAME_LIMIT}" required autofocus></label><label>Catégorie principale<select name="parent"><option value="">Aucune — catégorie principale</option>${roots.map((root) => `<option value="${escapeHtml(root.id)}">${escapeHtml(root.name)}</option>`).join("")}</select></label>${categoryKindField}<p class="editor-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button quick-category-cancel">Annuler</button><button type="submit" class="primary-button">Créer la catégorie</button></div></form>`;
+    dialog.innerHTML = `
+      <form id="quick-category-form">
+        <div class="dialog-heading">
+          <h2>Nouvelle catégorie</h2>
+          <button type="button" class="dialog-close" aria-label="Fermer">×</button>
+        </div>
+        <label>Nom<input name="name" maxlength="${TEXT_NAME_LIMIT}" required autofocus></label>
+        <label>
+          Catégorie principale
+          <select name="parent">
+            <option value="">Aucune — catégorie principale</option>
+            ${roots.map((root) => `<option value="${escapeHtml(root.id)}">${escapeHtml(root.name)}</option>`).join("")}
+          </select>
+        </label>
+        ${categoryKindField}
+        <p class="editor-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button quick-category-cancel">Annuler</button>
+          <button type="submit" class="primary-button">Créer la catégorie</button>
+        </div>
+      </form>`;
     document.body.append(dialog);
     const close = () => {
       dialog.close();
@@ -153,27 +181,69 @@ export function renderCategories() {
     .filter((category) => !category.parentId)
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const row = (category: Category) =>
-    `<div class="category-row ${category.parentId ? "subcategory-row" : ""}"><span>${category.parentId ? "↳ " : "▤ "}${escapeHtml(category.name)}</span><div><button class="schedule-record" data-rename="${escapeHtml(category.id)}">Renommer</button><button class="schedule-record" data-merge="${escapeHtml(category.id)}">Fusionner</button><button class="secondary-button category-delete" data-delete-category="${escapeHtml(category.id)}">Supprimer</button></div></div>`;
-  document.querySelector<HTMLDivElement>(".page-content")!.innerHTML =
-    `<div class="page-heading"><div><div class="eyebrow">ORGANISATION</div><h1>Catégories</h1><p>Classez vos opérations et échéances par catégorie.</p></div><button class="primary-button" id="new-category"><span>+</span> Nouvelle catégorie</button></div><section class="category-panel">${
-      categoryGroups("debit")
-        .map((group) => {
-          const items = roots.filter((root) => (root.kind ?? "common") === group);
-          if (!items.length) return "";
-          const rows = items
-            .map(
-              (root) =>
-                `${row(root)}${categories
-                  .filter((item) => item.parentId === root.id)
-                  .sort((a, b) => a.name.localeCompare(b.name, "fr"))
-                  .map(row)
-                  .join("")}`,
-            )
-            .join("");
-          return `<section><h2 class="category-group-heading">${groupNames[group]}</h2>${rows}</section>`;
-        })
-        .join("") || '<p class="category-empty">Aucune catégorie.</p>'
-    }</section><p class="category-message" role="alert"></p><dialog id="category-dialog"><form id="category-form"><div class="dialog-heading"><h2></h2><button type="button" class="dialog-close category-close" aria-label="Fermer">×</button></div><label class="category-name-label">Nom<input name="name" maxlength="${TEXT_NAME_LIMIT}"></label><label class="category-parent-label">Catégorie principale<select name="parent"><option value="">Aucune — catégorie principale</option>${roots.map((root) => `<option value="${escapeHtml(root.id)}">${escapeHtml(root.name)}</option>`).join("")}</select></label>${categoryKindField}<label class="category-target-label">Fusionner vers<select name="target"></select></label><p class="editor-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button category-close">Annuler</button><button type="submit" class="primary-button">Enregistrer</button></div></form></dialog>`;
+    `
+      <div class="category-row ${category.parentId ? "subcategory-row" : ""}">
+        <span>${category.parentId ? "↳ " : "▤ "}${escapeHtml(category.name)}</span>
+        <div>
+          <button class="schedule-record" data-rename="${escapeHtml(category.id)}">Renommer</button>
+          <button class="schedule-record" data-merge="${escapeHtml(category.id)}">Fusionner</button>
+          <button class="secondary-button category-delete" data-delete-category="${escapeHtml(category.id)}">Supprimer</button>
+        </div>
+      </div>`;
+  document.querySelector<HTMLDivElement>(".page-content")!.innerHTML = `
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">ORGANISATION</div>
+          <h1>Catégories</h1>
+          <p>Classez vos opérations et échéances par catégorie.</p>
+        </div>
+        <button class="primary-button" id="new-category"><span>+</span> Nouvelle catégorie</button>
+      </div>
+      <section class="category-panel">
+        ${
+          categoryGroups("debit")
+            .map((group) => {
+              const items = roots.filter((root) => (root.kind ?? "common") === group);
+              if (!items.length) return "";
+              const rows = items
+                .map(
+                  (root) =>
+                    `${row(root)}${categories
+                      .filter((item) => item.parentId === root.id)
+                      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+                      .map(row)
+                      .join("")}`,
+                )
+                .join("");
+              return `<section><h2 class="category-group-heading">${groupNames[group]}</h2>${rows}</section>`;
+            })
+            .join("") || '<p class="category-empty">Aucune catégorie.</p>'
+        }
+      </section>
+      <p class="category-message" role="alert"></p>
+      <dialog id="category-dialog">
+        <form id="category-form">
+          <div class="dialog-heading">
+            <h2></h2>
+            <button type="button" class="dialog-close category-close" aria-label="Fermer">×</button>
+          </div>
+          <label class="category-name-label">Nom<input name="name" maxlength="${TEXT_NAME_LIMIT}"></label>
+          <label class="category-parent-label">
+            Catégorie principale
+            <select name="parent">
+              <option value="">Aucune — catégorie principale</option>
+              ${roots.map((root) => `<option value="${escapeHtml(root.id)}">${escapeHtml(root.name)}</option>`).join("")}
+            </select>
+          </label>
+          ${categoryKindField}
+          <label class="category-target-label">Fusionner vers<select name="target"></select></label>
+          <p class="editor-error" role="alert"></p>
+          <div class="dialog-actions">
+            <button type="button" class="secondary-button category-close">Annuler</button>
+            <button type="submit" class="primary-button">Enregistrer</button>
+          </div>
+        </form>
+      </dialog>`;
   const dialog = document.querySelector<HTMLDialogElement>("#category-dialog")!;
   const form = document.querySelector<HTMLFormElement>("#category-form")!;
   const resetKindField = bindCategoryKindField(form);
