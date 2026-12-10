@@ -25,7 +25,7 @@ for manifest in ("package.json", "src-tauri/tauri.conf.json", "src-tauri/Cargo.t
 PY
   if [[ "${WINDOWS_SIGNED:-false}" == true ]]; then
     windows_artifact_prefix=kresus-windows-signed
-    windows_notes=$'Free code signing provided by SignPath.io, certificate by SignPath Foundation.\n\n'
+    windows_notes=$'Les installateurs Windows portent une signature Authenticode horodatée avec un certificat Certum.\n\n'
     windows_notes+="[Code signing policy](https://github.com/$GH_REPO/blob/$RELEASE_TAG/README.md#code-signing-policy)"
   fi
   release_options=(--draft --title "Kresus $RELEASE_TAG" --generate-notes

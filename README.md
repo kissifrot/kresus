@@ -10,8 +10,8 @@ Le code original de Kresus est distribué sous licence [GNU GPL version 3 unique
 
 ## Code signing policy
 
-La signature Windows via SignPath Foundation est en préparation. Après acceptation du projet, les versions stables signées porteront la mention « Free code signing provided by SignPath.io, certificate by SignPath Foundation » dans leurs notes de version.
+Les notes de chaque version indiquent le statut de la signature Windows. La signature des versions stables est prévue avec un certificat Certum au nom du mainteneur.
 
 - Auteur, responsable de la revue et approbateur des demandes de signature : [kissifrot](https://github.com/kissifrot).
-- Les installateurs stables sont produits à partir du dépôt public par GitHub Actions. Chaque demande de signature de production est approuvée manuellement.
+- Les installateurs stables sont produits à partir du dépôt public par GitHub Actions. Le workflow demande une approbation manuelle avant la signature et vérifie les signatures horodatées avant de créer le brouillon de release.
 - Kresus conserve les données financières sur l’ordinateur. L’application ne transmet aucune information à un autre système réseau sauf à la demande explicite de la personne qui l’utilise ou l’installe.

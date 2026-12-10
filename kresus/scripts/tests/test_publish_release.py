@@ -92,7 +92,7 @@ class PublishReleaseTests(unittest.TestCase):
         notes = release[release.index("--notes") + 1]
         self.assertIn("sans signature", notes)
 
-    def test_only_stable_releases_credit_signpath_when_enabled(self):
+    def test_only_stable_releases_report_certum_signing_when_enabled(self):
         for tag in (f"v{VERSION}", "preview-test-1"):
             with self.subTest(tag=tag):
                 result, calls = self.run_publish(tag=tag, signed=True)
@@ -100,7 +100,7 @@ class PublishReleaseTests(unittest.TestCase):
                 release = calls[-1]
                 notes = release[release.index("--notes") + 1]
                 is_stable = tag == f"v{VERSION}"
-                self.assertEqual("certificate by SignPath Foundation" in notes, is_stable)
+                self.assertEqual("certificat Certum" in notes, is_stable)
                 self.assertEqual("sans signature" in notes, not is_stable)
                 prefix = "kresus-windows-signed" if is_stable else "kresus-windows"
                 self.assertEqual([call[4] for call in calls[1:3]], [f"{prefix}-msi", f"{prefix}-nsis"])

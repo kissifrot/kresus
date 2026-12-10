@@ -103,6 +103,8 @@ Préparer un commit sur `main` avec le même numéro de version dans `package.js
 
 Quand les trois builds et leurs contrôles réussissent, GitHub crée un brouillon avec les quatre installateurs et les notes de version générées. Vérifier les notes, les fichiers et les conditions d’installation avant de publier le brouillon dans GitHub Releases. Cocher **Set as latest release** lors de la publication pour que le bouton de téléchargement du site mène directement à cette version.
 
+Si la signature Certum est activée, approuver la tâche Windows dans l’environnement GitHub `windows-signing`. Le workflow vérifie les signatures horodatées avant de préparer le brouillon.
+
 Les notes de chaque release donnent accès au code source de son tag et à la licence GPL-3.0-only.
 
 ### Mises à jour des dépendances
