@@ -590,7 +590,9 @@ try {
     await waitFor(() => visible(".transaction-editor"), "Éditeur au clavier");
     if (width === 900) {
       await fill(".transaction-editor", { note: "Modification conservée" });
-      await click(".transaction-editor .add-category");
+      // Focusing this button can scroll the sticky editor on short viewports.
+      await execute("document.querySelector('.transaction-editor .add-category').focus()");
+      await clickRegisterControl(".transaction-editor .add-category");
       await fill("#quick-category-form", { name: "Catégorie depuis édition" });
       await click('#quick-category-form button[type="submit"]');
       await waitFor(

@@ -26,7 +26,7 @@ yarn install
 yarn tauri dev
 ```
 
-Le fichier `.nvmrc` sélectionne la version LTS de Node avec nvm. Si elle n’est pas encore installée, exécuter d’abord `nvm install`. Sans nvm, utiliser une version compatible indiquée dans `package.json` : Node 22.22.2 ou ultérieur dans la branche 22, 24.15.0 ou ultérieur dans la branche 24, ou 26 et supérieur. La version de Rust utilisée pour les tests est 1.99.1 ; `rusqlite` 0.41.1 indique Rust 1.89 au minimum.
+Le fichier `.nvmrc` sélectionne la version LTS de Node avec nvm. Si elle n’est pas encore installée, exécuter d’abord `nvm install`. Sans nvm, utiliser une version compatible avec le champ `engines.node` de `package.json`. Utiliser la version stable de Rust, comme en CI. Tauri 2.13 exige Rust 1.92 au minimum et le plugin de dialogues 2.9 exige Rust 1.94.
 
 L’installation des dépendances est nécessaire avant le premier démarrage et après leur modification. Une erreur `tauri: not found` peut indiquer que cette étape n’a pas été effectuée. La compilation du frontend et la production de l’application se lancent respectivement avec :
 
