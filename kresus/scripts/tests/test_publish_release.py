@@ -16,7 +16,7 @@ VERSION = json.loads(
 
 @unittest.skipIf(os.name == "nt", "The publication job runs on Linux.")
 class PublishReleaseTests(unittest.TestCase):
-    def run_publish(self, missing="", failing="", tag="preview-test-1"):
+    def run_publish(self, missing="", failing="", tag="preview-test-1", signed=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             log = root / "calls.jsonl"
@@ -36,6 +36,8 @@ class PublishReleaseTests(unittest.TestCase):
                 "    names = {'kresus-linux-deb': 'Kresus.deb', "
                 "'kresus-windows-msi': 'Kresus.msi', "
                 "'kresus-windows-nsis': 'Kresus-setup.exe', "
+                "'kresus-windows-signed-msi': 'Kresus.msi', "
+                "'kresus-windows-signed-nsis': 'Kresus-setup.exe', "
                 "'kresus-macos-dmg': 'Kresus_universal.dmg'}\n"
                 "    if name != os.environ.get('TEST_MISSING'):\n"
                 "        (path / names[name]).write_text('installer')\n",
@@ -46,7 +48,9 @@ class PublishReleaseTests(unittest.TestCase):
                 **os.environ,
                 "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
                 "GITHUB_RUN_ID": "42",
+                "GH_REPO": "kissifrot/kresus",
                 "RELEASE_TAG": tag,
+                "WINDOWS_SIGNED": str(signed).lower(),
                 "TEST_GH_LOG": str(log),
                 "TEST_MISSING": missing,
                 "TEST_FAILING": failing,
@@ -70,6 +74,9 @@ class PublishReleaseTests(unittest.TestCase):
         self.assertIn("--prerelease", release)
         self.assertIn("--verify-tag", release)
         self.assertIn("--latest=false", release)
+        notes = release[release.index("--notes") + 1]
+        self.assertIn("sans signature", notes)
+        self.assertIn("/tree/preview-test-1", notes)
 
     def test_prepares_stable_release_as_a_draft(self):
         tag = f"v{VERSION}"
@@ -82,6 +89,26 @@ class PublishReleaseTests(unittest.TestCase):
         self.assertIn("--verify-tag", release)
         self.assertIn("--generate-notes", release)
         self.assertNotIn("--prerelease", release)
+        notes = release[release.index("--notes") + 1]
+        self.assertIn("sans signature", notes)
+
+    def test_only_stable_releases_credit_signpath_when_enabled(self):
+        for tag in (f"v{VERSION}", "preview-test-1"):
+            with self.subTest(tag=tag):
+                result, calls = self.run_publish(tag=tag, signed=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                release = calls[-1]
+                notes = release[release.index("--notes") + 1]
+                is_stable = tag == f"v{VERSION}"
+                self.assertEqual("certificate by SignPath Foundation" in notes, is_stable)
+                self.assertEqual("sans signature" in notes, not is_stable)
+                prefix = "kresus-windows-signed" if is_stable else "kresus-windows"
+                self.assertEqual([call[4] for call in calls[1:3]], [f"{prefix}-msi", f"{prefix}-nsis"])
+
+    def test_signed_stable_release_requires_signed_artifacts(self):
+        result, calls = self.run_publish(failing="kresus-windows-signed-nsis", tag=f"v{VERSION}", signed=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(call[:2] == ["release", "create"] for call in calls))
 
     def test_rejects_invalid_or_mismatched_stable_tags(self):
         major, minor, patch = VERSION.split(".")

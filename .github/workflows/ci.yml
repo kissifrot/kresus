@@ -12,7 +12,12 @@ jobs:
   test-and-build:
     name: Tests and build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && vars.SIGNPATH_ENABLED == 'true' && 240 || 90 }}
+    env:
+      SIGN_WINDOWS: ${{ matrix.os == 'windows-latest' && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && vars.SIGNPATH_ENABLED == 'true' }}
+    permissions:
+      actions: read
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -100,6 +105,7 @@ jobs:
 
       # Build installers only after tests; retain them as workflow artifacts.
       - name: Build installers with Tauri
+        if: env.SIGN_WINDOWS != 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         with:
           projectPath: kresus
@@ -109,6 +115,95 @@ jobs:
         env:
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
 
+      - name: Build Windows executable for signing
+        if: env.SIGN_WINDOWS == 'true'
+        id: windows-release
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Release tag must match the Tauri version."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          yarn tauri build --ci --no-bundle
+
+      - name: Upload unsigned Windows executable to SignPath
+        if: env.SIGN_WINDOWS == 'true'
+        id: unsigned-executable
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kresus-windows-unsigned-executable
+          path: kresus/src-tauri/target/release/kresus.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign Windows executable
+        if: env.SIGN_WINDOWS == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kresus
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-executable
+          github-artifact-id: ${{ steps.unsigned-executable.outputs.artifact-id }}
+          parameters: 'version: ${{ toJSON(steps.windows-release.outputs.version) }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/kresus-signed-executable
+
+      - name: Bundle signed Windows executable
+        if: env.SIGN_WINDOWS == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/kresus-signed-executable/kresus.exe" -Destination src-tauri/target/release/kresus.exe -Force
+          yarn tauri bundle --ci --bundles 'nsis,msi' --no-sign --no-binary-patching
+
+      - name: Upload unsigned Windows installers to SignPath
+        if: env.SIGN_WINDOWS == 'true'
+        id: unsigned-installers
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kresus-windows-unsigned-installers
+          path: |
+            kresus/src-tauri/target/release/bundle/nsis
+            kresus/src-tauri/target/release/bundle/msi
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign Windows installers
+        if: env.SIGN_WINDOWS == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kresus
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-installers
+          github-artifact-id: ${{ steps.unsigned-installers.outputs.artifact-id }}
+          parameters: 'version: ${{ toJSON(steps.windows-release.outputs.version) }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/kresus-signed-installers
+
+      - name: Verify signed Windows executable and installers
+        if: env.SIGN_WINDOWS == 'true'
+        shell: pwsh
+        run: |
+          $signed = "$env:RUNNER_TEMP/kresus-signed-installers"
+          $nsis = @(Get-ChildItem -LiteralPath "$signed/nsis" -Filter '*-setup.exe' -File)
+          $msi = @(Get-ChildItem -LiteralPath "$signed/msi" -Filter '*.msi' -File)
+          if ($nsis.Count -ne 1 -or $msi.Count -ne 1) {
+            throw "Expected one signed NSIS installer and one signed MSI."
+          }
+          $application = Get-Item -LiteralPath src-tauri/target/release/kresus.exe
+          foreach ($file in @($application, $nsis[0], $msi[0])) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+            if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate -or
+                $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'SignPath Foundation') {
+              throw "Expected a valid, timestamped SignPath Foundation signature on $($file.Name)."
+            }
+          }
       # Verify the packaged launcher, not only its source template.
       - name: Verify Debian file association
         if: runner.os == 'Linux'
@@ -155,8 +250,8 @@ jobs:
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: kresus-windows-nsis
-          path: kresus/src-tauri/target/release/bundle/nsis/*-setup.exe
+          name: ${{ env.SIGN_WINDOWS == 'true' && 'kresus-windows-signed-nsis' || 'kresus-windows-nsis' }}
+          path: ${{ env.SIGN_WINDOWS == 'true' && format('{0}/kresus-signed-installers', runner.temp) || 'kresus/src-tauri/target/release/bundle' }}/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -164,8 +259,8 @@ jobs:
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: kresus-windows-msi
-          path: kresus/src-tauri/target/release/bundle/msi/*.msi
+          name: ${{ env.SIGN_WINDOWS == 'true' && 'kresus-windows-signed-msi' || 'kresus-windows-msi' }}
+          path: ${{ env.SIGN_WINDOWS == 'true' && format('{0}/kresus-signed-installers', runner.temp) || 'kresus/src-tauri/target/release/bundle' }}/msi/*.msi
           if-no-files-found: error
           retention-days: 7
 
@@ -190,6 +285,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RELEASE_TAG: ${{ github.ref_name }}
+      WINDOWS_SIGNED: ${{ vars.SIGNPATH_ENABLED == 'true' }}
     steps:
       - name: Check out sources
         uses: actions/checkout@v7.0.1

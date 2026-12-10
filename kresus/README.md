@@ -103,6 +103,8 @@ Préparer un commit sur `main` avec le même numéro de version dans `package.js
 
 Quand les trois builds et leurs contrôles réussissent, GitHub crée un brouillon avec les quatre installateurs et les notes de version générées. Vérifier les notes, les fichiers et les conditions d’installation avant de publier le brouillon dans GitHub Releases. Cocher **Set as latest release** lors de la publication pour que le bouton de téléchargement du site mène directement à cette version.
 
+Les notes de chaque release donnent accès au code source de son tag et à la licence GPL-3.0-only.
+
 ### Mises à jour des dépendances
 
 [Dependabot](../.github/dependabot.yml) vérifie chaque semaine les dépendances Yarn de l’application, les dépendances Cargo et les actions GitHub. Les mises à jour mineures et correctives sont regroupées par écosystème ; les mises à jour majeures restent séparées pour faciliter leur examen. Les pull requests passent par les vérifications GitHub Actions. La configuration prend effet une fois ajoutée à la branche par défaut du dépôt.
