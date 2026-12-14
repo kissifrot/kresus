@@ -16,6 +16,7 @@ mod tests;
 pub(crate) struct AppState {
     pub(crate) database: Mutex<Connection>,
     pub(crate) default_path: PathBuf,
+    pub(crate) first_run: bool,
     pub(crate) startup_warning: Mutex<Option<String>>,
     pub(crate) money_preview: Mutex<Option<crate::money_import::MoneyPreview>>,
     pub(crate) bank_preview: Mutex<Option<crate::bank_import::PendingStatement>>,
@@ -26,6 +27,7 @@ pub(crate) struct AppState {
 pub struct StartupDatabase {
     path: Option<String>,
     warning: Option<String>,
+    first_run: bool,
     show_transaction_comments: bool,
 }
 
@@ -154,6 +156,7 @@ pub fn startup_database(state: tauri::State<'_, AppState>) -> Result<StartupData
     Ok(StartupDatabase {
         path,
         warning,
+        first_run: state.first_run,
         show_transaction_comments: show_transaction_comments(&state.default_path),
     })
 }

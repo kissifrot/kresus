@@ -32,6 +32,7 @@ export async function openRegister(
     accounts?: Account[];
     transactions?: Transaction[];
     schedules?: Schedule[];
+    firstRun?: boolean;
     showTransactionComments?: boolean;
     viewedAccounts?: Map<string | null, string>;
   } = {},
@@ -100,6 +101,7 @@ export async function openRegister(
     switch (command) {
       case "startup_database":
         return {
+          firstRun: options.firstRun,
           path: null,
           warning: null,
           showTransactionComments: options.showTransactionComments,

@@ -53,7 +53,22 @@ pub fn install(app: &tauri::App, show_transaction_comments: bool) -> tauri::Resu
     )?;
     let preferences = Submenu::with_items(app, "&Préférences", true, &[&comments])?;
     let about = MenuItem::with_id(app, "about", "À propos", true, None::<&str>)?;
-    let help = Submenu::with_items(app, "&Aide", true, &[&about])?;
+    let setup = MenuItem::with_id(
+        app,
+        "tour-setup",
+        "Créer ou importer un compte",
+        true,
+        None::<&str>,
+    )?;
+    let register = MenuItem::with_id(
+        app,
+        "tour-register",
+        "Découvrir les opérations",
+        true,
+        None::<&str>,
+    )?;
+    let tours = Submenu::with_items(app, "Découvrir Kresus", true, &[&setup, &register])?;
+    let help = Submenu::with_items(app, "&Aide", true, &[&tours, &about])?;
     #[cfg(target_os = "macos")]
     {
         let application = Submenu::with_items(app, "Kresus", true, &[&quit])?;
@@ -84,6 +99,8 @@ pub fn install(app: &tauri::App, show_transaction_comments: bool) -> tauri::Resu
                 | "backup"
                 | "restore"
                 | "about"
+                | "tour-setup"
+                | "tour-register"
                 | TOGGLE_TRANSACTION_COMMENTS
         ) {
             if let Some(window) = app.get_webview_window("main") {

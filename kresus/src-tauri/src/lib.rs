@@ -31,6 +31,9 @@ pub fn run() {
             let directory = app.path().app_data_dir()?;
             fs::create_dir_all(&directory)?;
             let default_path = directory.join("comptes.kresus");
+            let first_run = !default_path.exists()
+                && !directory.join("config.json").exists()
+                && !directory.join("base-demarrage.json").exists();
             menu::install(app, database::show_transaction_comments(&default_path))?;
             let cwd = std::env::current_dir().unwrap_or_default();
             let args = std::env::args_os()
@@ -57,6 +60,7 @@ pub fn run() {
             app.manage(AppState {
                 database: Mutex::new(connection),
                 default_path,
+                first_run,
                 startup_warning: Mutex::new(warning),
                 money_preview: Mutex::new(None),
                 bank_preview: Mutex::new(None),

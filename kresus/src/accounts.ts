@@ -1,3 +1,4 @@
+import { pauseTutorial, startTutorial } from "./tutorial";
 import { payeeField } from "./payees";
 import { REFERENCE_LIMIT, TEXT_NAME_LIMIT } from "./text-limits";
 import { invoke } from "@tauri-apps/api/core";
@@ -736,6 +737,7 @@ export function renderAccountsList() {
 
 // Reload all domains after a successful switch; cancelled selections do nothing.
 async function changeDatabase(useDefault: boolean, requestedPath?: string) {
+  pauseTutorial();
   document.body.classList.add("database-switching");
   let switched = false;
   try {
@@ -850,6 +852,7 @@ async function restoreDatabase() {
 // Serialize menu workflows and ignore actions while a modal is already open.
 let menuBusy = false;
 export async function runMenuAction(action: string) {
+  pauseTutorial();
   if (action === "toggle-transaction-comments") {
     commentPreferenceChange = commentPreferenceChange.then(toggleTransactionComments);
     await commentPreferenceChange;
@@ -873,6 +876,25 @@ export async function runMenuAction(action: string) {
         break;
       case "import":
         await openMoneyImport();
+        break;
+      case "tour-setup":
+        startTutorial("setup");
+        break;
+      case "tour-register":
+        if (!selectedAccount) {
+          if (
+            await confirmAction(
+              "Découvrir les opérations",
+              "Ouvrez un compte pour suivre cette visite. Vous pouvez aussi découvrir comment créer ou importer un compte.",
+              "Voir la configuration",
+            )
+          )
+            startTutorial("setup");
+          break;
+        }
+        if (!document.querySelector("#new-transaction"))
+          await refreshTransactions({ showRegister: true });
+        if (document.querySelector("#new-transaction")) startTutorial("register");
         break;
       case "about":
         showAbout();

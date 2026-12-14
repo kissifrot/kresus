@@ -292,6 +292,7 @@ fn switching_databases_preserves_each_file_and_rejects_invalid_candidates() {
     let state = AppState {
         database: Mutex::new(primary),
         default_path: first.0.clone(),
+        first_run: false,
         startup_warning: Mutex::new(None),
         money_preview: Mutex::new(None),
         bank_preview: Mutex::new(None),

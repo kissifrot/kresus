@@ -1,3 +1,4 @@
+import { initializeTutorials } from "./tutorial";
 import { listen } from "@tauri-apps/api/event";
 import {
   runMenuAction,
@@ -29,15 +30,18 @@ async function initialize() {
   const {
     path,
     warning,
+    firstRun = false,
     showTransactionComments = false,
   } = await invoke<{
     path: string | null;
     warning: string | null;
+    firstRun: boolean;
     showTransactionComments: boolean;
   }>("startup_database");
   setTransactionCommentsVisible(showTransactionComments);
   await reloadDatabase(path);
   if (warning) document.querySelector<HTMLElement>(".database-error")!.textContent = warning;
-  if ("__TAURI_INTERNALS__" in window) drainFileRequests();
+  if ("__TAURI_INTERNALS__" in window) await drainFileRequests();
+  initializeTutorials(firstRun, warning);
 }
 const initialized = initialize();

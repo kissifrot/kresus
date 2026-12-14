@@ -1,3 +1,5 @@
+@import "driver.js/dist/driver.css";
+
 :root {
   font-family: "DM Sans", sans-serif;
   color: #202923;
@@ -2661,4 +2663,49 @@ tr[data-transaction].editing {
 .payee-suggestions [role="option"]:hover,
 .payee-suggestions [aria-selected="true"] {
   background: #e8f3ea;
+}
+
+.driver-popover.kresus-tour {
+  font-family: inherit;
+  color: #202923;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  border-radius: 14px;
+  padding: 44px 20px 18px;
+  box-shadow: 0 12px 40px #102e2533;
+}
+.kresus-tour .driver-popover-close-btn,
+.kresus-tour .driver-popover-progress-text {
+  position: absolute;
+  top: 14px;
+  width: auto;
+  height: auto;
+  font-size: 13px;
+  color: #28614e;
+}
+.kresus-tour .driver-popover-close-btn {
+  right: 20px;
+  text-decoration: underline;
+}
+.kresus-tour .driver-popover-progress-text {
+  left: 20px;
+  font-weight: 700;
+}
+.kresus-tour .driver-popover-footer-btn {
+  padding: 8px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.kresus-tour .driver-popover-next-btn {
+  background: #18634b;
+  border-color: #18634b;
+  color: white;
+}
+.kresus-tour .driver-popover-next-btn:hover {
+  background: #104c39;
+}
+.kresus-tour button:focus-visible {
+  outline: 2px solid #18634b;
+  outline-offset: 2px;
 }

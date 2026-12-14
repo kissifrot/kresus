@@ -1,3 +1,4 @@
+import { resumeTutorial } from "./tutorial";
 import { REFERENCE_LIMIT } from "./text-limits";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -746,6 +747,7 @@ export async function refreshTransactions({
     if (canRender()) {
       render();
       if (showRegister || target) rememberViewedAccount(accountId);
+      if (showRegister || target) resumeTutorial();
       if (target) {
         const row = Array.from(
           document.querySelectorAll<HTMLTableRowElement>("tr[data-transaction]"),

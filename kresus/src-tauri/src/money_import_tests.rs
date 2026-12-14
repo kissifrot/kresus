@@ -256,6 +256,7 @@ fn importing_to_a_new_file_preserves_the_available_default_database() {
     let state = AppState {
         database: std::sync::Mutex::new(db),
         default_path: default_path.0.clone(),
+        first_run: false,
         startup_warning: std::sync::Mutex::new(None),
         money_preview: std::sync::Mutex::new(None),
         bank_preview: std::sync::Mutex::new(None),
