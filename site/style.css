@@ -136,8 +136,35 @@ h3 { font-size: 1.15rem; }
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem clamp(1rem, 4vw, 3rem);
-  margin-top: 1.6rem;
+  gap: 2rem clamp(1rem, 4vw, 3rem);
+  margin-block: 2rem;
+}
+.feature-grid svg {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.7rem;
+  padding: 0.55rem;
+  background: #deebdd;
+  border-radius: 0.75rem;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.money-import {
+  background: #deebdd;
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 0.65rem 2rem;
+}
+.money-import h3 {
+  font: 400 1.75rem/1.15 var(--heading);
+  color: var(--green);
 }
 .feature-grid p { margin-top: 0.4rem; color: var(--muted); }
 
@@ -155,7 +182,8 @@ h3 { font-size: 1.15rem; }
 .download .button:hover { background: #fff; }
 
 @media (max-width: 50rem) {
-  .hero, .download-content { grid-template-columns: 1fr; }
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero, .download-content, .money-import { grid-template-columns: 1fr; }
   .hero { gap: 1.9rem; }
   h1 { font-size: clamp(3.35rem, 11vw, 5.4rem); }
   .preview { width: 100%; }
