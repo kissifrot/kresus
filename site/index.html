@@ -17,6 +17,11 @@
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="920">
     <meta property="og:image:alt" content="Kresus sous Linux avec les soldes et les prochaines échéances d’un foyer fictif">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Kresus — Les comptes du foyer, au clair">
+    <meta name="twitter:description" content="Gérez vos comptes hors ligne avec Kresus, une alternative libre et gratuite à Microsoft Money pour Windows, macOS et Linux.">
+    <meta name="twitter:image" content="https://kissifrot.github.io/kresus/captures/foyer.png">
+    <meta name="twitter:image:alt" content="Kresus sous Linux avec les soldes et les prochaines échéances d’un foyer fictif">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -51,6 +56,7 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
+    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
     <header class="site-header wrap">
       <a class="brand" href="./"><img src="kresus.png" alt="" width="35" height="35"> Kresus</a>
       <nav aria-label="Navigation principale">
@@ -60,7 +66,7 @@
       </nav>
     </header>
 
-    <main>
+    <main id="contenu" tabindex="-1">
       <section class="hero wrap" aria-labelledby="titre">
         <div class="intro">
           <h1 id="titre">Les comptes<br>du foyer,<br><em>au clair.</em></h1>
@@ -73,28 +79,43 @@
           <input type="radio" name="vue" id="foyer" checked>
           <label for="foyer">Foyer</label>
           <a href="captures/foyer.png">
-            <img src="captures/foyer.png" width="1280" height="920" alt="Vue d’ensemble du foyer avec les soldes du compte principal et du livret A et les prochaines échéances">
+            <picture>
+              <source type="image/webp" srcset="captures/foyer.webp">
+              <img src="captures/foyer.png" fetchpriority="high" width="1280" height="920" alt="Vue d’ensemble du foyer avec les soldes du compte principal et du livret A et les prochaines échéances">
+            </picture>
+            <span class="caption">Linux · Données fictives</span>
             <span>Agrandir <span aria-hidden="true">↗</span></span>
           </a>
           <input type="radio" name="vue" id="operations">
           <label for="operations">Opérations</label>
           <a href="captures/operations.png">
-            <img src="captures/operations.png" width="1280" height="920" alt="Historique du compte principal avec les débits, les crédits et le solde après chaque opération">
+            <picture>
+              <source type="image/webp" srcset="captures/operations.webp">
+              <img src="captures/operations.png" loading="lazy" width="1280" height="920" alt="Historique du compte principal avec les débits, les crédits et le solde après chaque opération">
+            </picture>
+            <span class="caption">Linux · Données fictives</span>
             <span>Agrandir <span aria-hidden="true">↗</span></span>
           </a>
           <input type="radio" name="vue" id="echeances">
           <label for="echeances">Échéances</label>
           <a href="captures/echeances.png">
-            <img src="captures/echeances.png" width="1280" height="920" alt="Calendrier mensuel des échéances avec les factures et le versement du salaire">
+            <picture>
+              <source type="image/webp" srcset="captures/echeances.webp">
+              <img src="captures/echeances.png" loading="lazy" width="1280" height="920" alt="Calendrier mensuel des échéances avec les factures et le versement du salaire">
+            </picture>
+            <span class="caption">Linux · Données fictives</span>
             <span>Agrandir <span aria-hidden="true">↗</span></span>
           </a>
           <input type="radio" name="vue" id="repartition">
           <label for="repartition">Dépenses</label>
           <a href="captures/repartition.png">
-            <img src="captures/repartition.png" width="1280" height="920" alt="Graphique et détail des dépenses du mois par catégorie">
+            <picture>
+              <source type="image/webp" srcset="captures/repartition.webp">
+              <img src="captures/repartition.png" loading="lazy" width="1280" height="920" alt="Graphique et détail des dépenses du mois par catégorie">
+            </picture>
+            <span class="caption">Linux · Données fictives</span>
             <span>Agrandir <span aria-hidden="true">↗</span></span>
           </a>
-          <p>Linux · Données fictives</p>
         </div>
       </section>
 
@@ -133,8 +154,8 @@
           </div>
         </div>
         <aside class="money-import" aria-labelledby="titre-money">
-          <h3 id="titre-money">Vous utilisez Microsoft Money ?</h3>
-          <p>L’import expérimental reprend vos comptes bancaires ouverts en euros, leurs opérations et leurs catégories. L’aperçu signale les échéances à saisir vous-même. Choisissez un nouveau fichier ou votre base habituelle si elle est ouverte et vierge.</p>
+          <h3 id="titre-money">Vous cherchez une alternative à Microsoft Money ?</h3>
+          <p>Avec Kresus, vous gérez vos comptes en français et hors ligne. L’import expérimental reprend vos comptes bancaires ouverts en euros, leurs opérations et leurs catégories. Avant de confirmer, vérifiez dans l’aperçu les échéances à saisir vous-même. Vous pouvez importer dans un nouveau fichier ou dans votre base habituelle si elle est ouverte et vierge.</p>
         </aside>
       </section>
 
