@@ -27,32 +27,33 @@
           <span class="platforms">Windows, macOS et Linux (.deb)</span>
         </div>
 
-        <figure class="preview">
-          <div class="ledger">
-            <div class="ledger-header">
-              <img src="kresus.png" alt="" width="24" height="24">
-              <span>Mon foyer</span>
-            </div>
-            <div class="ledger-content">
-              <div class="balance">
-                <p>Total du foyer</p>
-                <strong>3 248,50&nbsp;€</strong>
-              </div>
-              <dl class="accounts">
-                <div><dt>Compte courant</dt><dd>1 448,50&nbsp;€</dd></div>
-                <div><dt>Épargne</dt><dd>1 800,00&nbsp;€</dd></div>
-              </dl>
-              <div class="upcoming">
-                <h2>Prochaines échéances</h2>
-                <dl>
-                  <div><dt><time datetime="12-03">3 déc.</time> Électricité</dt><dd>−62,00&nbsp;€</dd></div>
-                  <div><dt><time datetime="12-05">5 déc.</time> Internet</dt><dd>−29,99&nbsp;€</dd></div>
-                </dl>
-              </div>
-            </div>
-          </div>
-          <figcaption>Vue illustrative · Données fictives</figcaption>
-        </figure>
+        <div class="preview" role="group" aria-label="Captures d’écran de Kresus">
+          <input type="radio" name="vue" id="foyer" checked>
+          <label for="foyer">Foyer</label>
+          <a href="captures/foyer.png">
+            <img src="captures/foyer.png" width="1280" height="920" alt="Vue d’ensemble du foyer avec les soldes du compte principal et du livret A et les prochaines échéances">
+            <span>Agrandir <span aria-hidden="true">↗</span></span>
+          </a>
+          <input type="radio" name="vue" id="operations">
+          <label for="operations">Opérations</label>
+          <a href="captures/operations.png">
+            <img src="captures/operations.png" width="1280" height="920" alt="Historique du compte principal avec les débits, les crédits et le solde après chaque opération">
+            <span>Agrandir <span aria-hidden="true">↗</span></span>
+          </a>
+          <input type="radio" name="vue" id="echeances">
+          <label for="echeances">Échéances</label>
+          <a href="captures/echeances.png">
+            <img src="captures/echeances.png" width="1280" height="920" alt="Calendrier mensuel des échéances avec les factures et le versement du salaire">
+            <span>Agrandir <span aria-hidden="true">↗</span></span>
+          </a>
+          <input type="radio" name="vue" id="repartition">
+          <label for="repartition">Dépenses</label>
+          <a href="captures/repartition.png">
+            <img src="captures/repartition.png" width="1280" height="920" alt="Graphique et détail des dépenses du mois par catégorie">
+            <span>Agrandir <span aria-hidden="true">↗</span></span>
+          </a>
+          <p>Linux · Données fictives</p>
+        </div>
       </section>
 
       <section class="features wrap" id="fonctionnalites" aria-labelledby="titre-fonctionnalites">
