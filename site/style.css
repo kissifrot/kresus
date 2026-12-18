@@ -13,7 +13,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, figure, dl, dd { margin: 0; }
 a { color: inherit; text-underline-offset: 0.22em; }
-a:focus-visible { outline: 3px solid #bd742e; outline-offset: 4px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid #bd742e; outline-offset: 4px; }
 img { display: block; }
 
 .wrap {
@@ -129,7 +129,7 @@ h3 { font-size: 1.15rem; }
 
 .installers div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.35rem 0.65rem; }
 
-.features {
+.features, .faq {
   border-top: 1px solid var(--line);
   padding-block: clamp(2.5rem, 6vw, 5rem);
 }
@@ -168,6 +168,22 @@ h3 { font-size: 1.15rem; }
 }
 .feature-grid p { margin-top: 0.4rem; color: var(--muted); }
 
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem 2rem;
+}
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  padding-block: 1rem;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.faq summary::marker, .faq summary:hover, .faq details[open] summary { color: var(--green); }
+.faq p { max-width: 68ch; padding-bottom: 1.25rem; color: var(--muted); }
+.faq a { color: var(--green); }
+
 .download { background: #103d2b; color: #f5faf2; }
 .download-content {
   display: grid;
@@ -183,7 +199,7 @@ h3 { font-size: 1.15rem; }
 
 @media (max-width: 50rem) {
   .feature-grid { grid-template-columns: repeat(2, 1fr); }
-  .hero, .download-content, .money-import { grid-template-columns: 1fr; }
+  .hero, .download-content, .money-import, .faq { grid-template-columns: 1fr; }
   .hero { gap: 1.9rem; }
   h1 { font-size: clamp(3.35rem, 11vw, 5.4rem); }
   .preview { width: 100%; }

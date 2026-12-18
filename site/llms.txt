@@ -1,0 +1,16 @@
+# Kresus
+
+> Kresus est une application de bureau libre et gratuite en français pour gérer les finances du foyer.
+
+Kresus fonctionne hors ligne sous Windows, macOS et Linux (paquet Debian). Les données financières sont stockées sur l’ordinateur dans un fichier .kresus. L’application ne se connecte pas à la banque. Les opérations sont saisies à la main ou importées depuis un relevé OFX en euros.
+
+Cette alternative à Microsoft Money permet de suivre les dépenses par catégorie, de planifier les échéances et de prévoir le solde sur trois mois. L’import de fichiers Microsoft Money est expérimental.
+
+## Liens officiels
+
+- [Site et captures d’écran](https://kissifrot.github.io/kresus/)
+- [Dernière version stable](https://github.com/kissifrot/kresus/releases/latest) pour Windows, macOS et Linux.
+- [Questions fréquentes](https://kissifrot.github.io/kresus/#faq)
+- [Compatibilité avec Microsoft Money](https://github.com/kissifrot/kresus/blob/main/kresus/README.md#import-expérimental-microsoft-money)
+- [Code source](https://github.com/kissifrot/kresus)
+- [Licence GNU GPL version 3 uniquement (GPL-3.0-only)](https://github.com/kissifrot/kresus/blob/main/LICENSE)

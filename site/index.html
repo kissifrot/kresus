@@ -3,9 +3,50 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Kresus, l’application de bureau pour suivre les comptes et les échéances de votre foyer. Téléchargements pour Windows, macOS et Linux (paquet Debian).">
+    <title>Kresus — Logiciel libre et gratuit de gestion des comptes</title>
+    <meta name="description" content="Gérez les comptes du foyer hors ligne avec Kresus, logiciel libre et gratuit pour Windows, macOS et Linux. Importez vos relevés OFX et suivez vos échéances.">
     <meta name="theme-color" content="#f3f7f0">
-    <title>Kresus — Les comptes du foyer</title>
+    <link rel="canonical" href="https://kissifrot.github.io/kresus/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Kresus">
+    <meta property="og:url" content="https://kissifrot.github.io/kresus/">
+    <meta property="og:title" content="Kresus — Les comptes du foyer, au clair">
+    <meta property="og:description" content="Suivez vos dépenses et vos échéances sans connexion à votre banque. Kresus est libre, gratuit et disponible sur Windows, macOS et Linux.">
+    <meta property="og:image" content="https://kissifrot.github.io/kresus/captures/foyer.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="920">
+    <meta property="og:image:alt" content="Kresus sous Linux avec les soldes et les prochaines échéances d’un foyer fictif">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Kresus",
+        "url": "https://kissifrot.github.io/kresus/",
+        "description": "Logiciel libre de gestion des comptes du foyer en français. Les données sont stockées localement, sans synchronisation bancaire automatique.",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": ["Windows", "macOS", "Linux"],
+        "inLanguage": "fr",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": 0, "priceCurrency": "EUR" },
+        "license": "https://spdx.org/licenses/GPL-3.0-only.html",
+        "sameAs": "https://github.com/kissifrot/kresus",
+        "downloadUrl": "https://github.com/kissifrot/kresus/releases/latest",
+        "featureList": [
+          "Gestion des comptes hors ligne",
+          "Import manuel de relevés OFX en euros et rapprochement bancaire",
+          "Répartition des dépenses par catégorie",
+          "Calendrier des échéances et prévision du solde sur trois mois",
+          "Import expérimental de fichiers Microsoft Money"
+        ],
+        "screenshot": [
+          "https://kissifrot.github.io/kresus/captures/foyer.png",
+          "https://kissifrot.github.io/kresus/captures/operations.png",
+          "https://kissifrot.github.io/kresus/captures/echeances.png",
+          "https://kissifrot.github.io/kresus/captures/repartition.png"
+        ]
+      }
+    </script>
     <link rel="icon" href="kresus.png" type="image/png">
     <link rel="stylesheet" href="style.css">
   </head>
@@ -14,6 +55,7 @@
       <a class="brand" href="./"><img src="kresus.png" alt="" width="35" height="35"> Kresus</a>
       <nav aria-label="Navigation principale">
         <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#faq">FAQ</a>
         <a href="#telechargement">Téléchargement</a>
       </nav>
     </header>
@@ -22,7 +64,7 @@
       <section class="hero wrap" aria-labelledby="titre">
         <div class="intro">
           <h1 id="titre">Les comptes<br>du foyer,<br><em>au clair.</em></h1>
-          <p>Kresus rassemble vos comptes, vos opérations et vos échéances dans une application de bureau en français. Vos données sont stockées sur votre ordinateur.</p>
+          <p>Kresus est une application de bureau libre et gratuite, en français. Suivez vos comptes et vos échéances hors ligne. Vos données restent sur votre ordinateur.</p>
           <a class="button" href="#telechargement">Essayer Kresus</a>
           <span class="platforms">Windows, macOS et Linux (.deb)</span>
         </div>
@@ -96,6 +138,36 @@
         </aside>
       </section>
 
+      <section class="faq wrap" id="faq" aria-labelledby="titre-faq">
+        <h2 id="titre-faq">Questions fréquentes</h2>
+        <div>
+          <details>
+            <summary>Kresus est-il gratuit ?</summary>
+            <p>Oui. Kresus est un logiciel libre et gratuit. Son <a href="https://github.com/kissifrot/kresus">code source</a> est disponible sous <a href="https://github.com/kissifrot/kresus/blob/main/LICENSE">licence GNU GPL version 3 uniquement</a> (GPL-3.0-only).</p>
+          </details>
+          <details>
+            <summary>Où sont stockées mes données ?</summary>
+            <p>Kresus enregistre vos données financières sur votre ordinateur, dans un fichier <code>.kresus</code>. Par défaut, ce fichier s’appelle <code>comptes.kresus</code> et se trouve dans le dossier de données de l’application.</p>
+          </details>
+          <details>
+            <summary>Kresus se connecte-t-il à ma banque ?</summary>
+            <p>Non. Il n’y a pas de synchronisation bancaire automatique. Saisissez vos opérations ou téléchargez un relevé OFX en euros depuis le site de votre banque, puis importez-le dans Kresus.</p>
+          </details>
+          <details>
+            <summary>Puis-je reprendre mes comptes Microsoft Money ?</summary>
+            <p>Oui, si votre fichier <code>.mny</code> est compatible. Dans <strong>Fichier → Importer Money…</strong>, vérifiez l’aperçu avant de confirmer. L’import est expérimental et exclut notamment les placements et les fichiers protégés par mot de passe. <a href="https://github.com/kissifrot/kresus/blob/main/kresus/README.md#import-expérimental-microsoft-money">Consulter les limites de l’import Money</a>.</p>
+          </details>
+          <details>
+            <summary>Puis-je utiliser Kresus sans Internet ?</summary>
+            <p>Oui. Une fois Kresus installé, vous pouvez saisir vos opérations, importer des relevés déjà téléchargés et consulter vos prévisions hors ligne.</p>
+          </details>
+          <details>
+            <summary>Comment sauvegarder et restaurer mes comptes ?</summary>
+            <p>Dans <strong>Fichier → Sauvegarder…</strong>, choisissez où conserver la copie de vos comptes. Pour la récupérer, utilisez <strong>Fichier → Restaurer…</strong>. Après confirmation, la sauvegarde remplace les données de la base ouverte.</p>
+          </details>
+        </div>
+      </section>
+
       <section class="download" id="telechargement" aria-labelledby="titre-telechargement">
         <div class="wrap download-content">
           <div>
@@ -109,7 +181,7 @@
               <div><dt>Linux</dt><dd>Paquet Debian <code>.deb</code></dd></div>
             </dl>
             <a class="button" href="https://github.com/kissifrot/kresus/releases/latest">Voir les téléchargements sur GitHub</a>
-            <p><a href="https://github.com/kissifrot/kresus#code-signing-policy">Code signing policy</a></p>
+            <p><a href="https://github.com/kissifrot/kresus#code-signing-policy">Politique de signature des installateurs</a></p>
           </div>
         </div>
       </section>
