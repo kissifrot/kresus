@@ -32,11 +32,11 @@
     "stream-browserify": "3.0.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.13.0",
-    "jsdom": "^31.0.0",
-    "prettier": "3.10.2",
+    "@tauri-apps/cli": "~2.13.1",
+    "jsdom": "^31.3.0",
+    "prettier": "3.10.3",
     "typescript": "^7.0.2",
-    "vite": "^8.3.6",
+    "vite": "^8.4.4",
     "vitest": "^5.1.0"
   }
 }
