@@ -27,14 +27,14 @@
     "create-hash": "1.2.0",
     "driver.js": "^1.14.0",
     "events": "3.3.0",
-    "mdb-reader": "3.2.2",
+    "mdb-reader": "4.0.0",
     "process": "0.11.10",
     "stream-browserify": "3.0.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "~2.13.0",
     "jsdom": "^31.0.0",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
     "vitest": "^5.1.0"

@@ -1,4 +1,4 @@
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, ValueRef};
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
@@ -52,8 +52,8 @@ impl FromStr for Frequency {
 }
 
 impl ToSql for Frequency {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(self.as_str().into())
+    fn to_sql(&self, value: Assign<'_>) -> rusqlite::Result<()> {
+        self.as_str().to_sql(value)
     }
 }
 
