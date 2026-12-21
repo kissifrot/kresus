@@ -218,17 +218,17 @@ jobs:
       run:
         working-directory: kresus
     steps:
+      - name: Check out release sources
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Check signing certificate configuration
         shell: pwsh
         run: |
           if ($env:CERTUM_CERT_THUMBPRINT -notmatch '^[0-9A-Fa-f]{40}$') {
             throw "Set CERTUM_CERT_THUMBPRINT to the 40 hexadecimal digits of the certificate thumbprint."
           }
-
-      - name: Check out release sources
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Download Windows executable from the tested build
         uses: actions/download-artifact@v8.0.2
