@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "kresus"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "chrono",
  "quick-xml 0.43.0",
