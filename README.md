@@ -11,7 +11,7 @@ Le code original de Kresus est distribué sous licence [GNU GPL version 3 unique
 
 ## Code signing policy
 
-Les notes de chaque version indiquent le statut de la signature Windows. La signature des versions stables est prévue avec un certificat Certum au nom du mainteneur.
+Depuis la v0.1.7, les installateurs Windows (`.exe` et `.msi`) des versions stables sont signés avec un certificat Certum au nom du mainteneur. Les notes de chaque version indiquent le statut de la signature.
 
 - Philippe Villiers ([kissifrot](https://github.com/kissifrot)) maintient Kresus, assure la revue du code et approuve les demandes de signature.
 - Les installateurs stables sont produits à partir du dépôt public par GitHub Actions. Le workflow demande une approbation manuelle avant la signature et vérifie les signatures horodatées avant de créer le brouillon de release.
