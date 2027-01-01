@@ -15,7 +15,7 @@ const normalize = (value: string) =>
 
 const loads = new WeakMap<HTMLElement, AbortController>();
 
-export async function loadPayeeSuggestions(list: HTMLElement) {
+export async function loadPayeeSuggestions(list: HTMLElement, onChoose?: (label: string) => void) {
   loads.get(list)?.abort();
   const controller = new AbortController();
   loads.set(list, controller);
@@ -58,6 +58,7 @@ export async function loadPayeeSuggestions(list: HTMLElement) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     close();
+    onChoose?.(input.value);
   }
 
   list.hidden = true;

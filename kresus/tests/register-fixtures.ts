@@ -225,6 +225,19 @@ export async function openRegister(
           transactions: entries.filter((item) => item.date > args!.today && item.date <= args!.end),
         };
       }
+      case "payee_defaults":
+        return (
+          transactions
+            .filter(
+              (item) =>
+                item.accountId === args?.accountId &&
+                item.label === args?.label &&
+                !item.transferId &&
+                !item.splits?.length,
+            )
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .pop() ?? null
+        );
       case "list_payees":
         return [
           ...new Set(

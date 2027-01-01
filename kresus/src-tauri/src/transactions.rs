@@ -659,6 +659,49 @@ pub(crate) fn list_payees_in_db(connection: &Connection) -> Result<Vec<String>, 
         .map_err(database_error)
 }
 
+#[derive(Serialize)]
+pub struct PayeeDefaults {
+    category: String,
+    amount: i64,
+}
+
+#[tauri::command]
+pub fn payee_defaults(
+    state: tauri::State<'_, AppState>,
+    account_id: String,
+    label: String,
+) -> Result<Option<PayeeDefaults>, String> {
+    let connection = state
+        .database
+        .lock()
+        .map_err(|_| "La base de données est indisponible.".to_string())?;
+    payee_defaults_in_db(&connection, &account_id, &label)
+}
+
+fn payee_defaults_in_db(
+    connection: &Connection,
+    account_id: &str,
+    label: &str,
+) -> Result<Option<PayeeDefaults>, String> {
+    connection
+        .query_row(
+            "SELECT t.category, t.amount_cents FROM transactions t
+             WHERE t.account_id = ?1 AND TRIM(t.label) = ?2 COLLATE NOCASE
+               AND NOT EXISTS (SELECT 1 FROM transfers x WHERE x.debit_id=t.id OR x.credit_id=t.id)
+               AND NOT EXISTS (SELECT 1 FROM transaction_splits s WHERE s.transaction_id=t.id)
+             ORDER BY t.operation_date DESC, t.entry_order DESC LIMIT 1",
+            params![account_id, label],
+            |row| {
+                Ok(PayeeDefaults {
+                    category: row.get(0)?,
+                    amount: row.get(1)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(database_error)
+}
+
 #[tauri::command]
 /// Creates the two sides of a transfer in one database transaction.
 pub fn create_transfer(

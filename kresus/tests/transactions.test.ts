@@ -977,6 +977,68 @@ describe("transaction register", () => {
     expect(invoke).toHaveBeenCalledWith("set_show_transaction_comments", { show: false });
   });
 
+  it("prefills only explicitly chosen payees and preserves manual changes", async () => {
+    const invoke = await openRegister();
+    click("#new-transaction");
+    const form = document.querySelector<HTMLFormElement>("#transaction-form")!;
+    const label = field(form, "label");
+    const amount = field(form, "amount") as HTMLInputElement;
+    const type = field(form, "type");
+    const category = field(form, "category");
+    field(form, "date").value = "2027-01-03";
+    label.focus();
+    label.value = "Salaire";
+    label.dispatchEvent(new Event("input"));
+    const option = '#payee-suggestions [role="option"]';
+    await vi.waitFor(() => expect(form.querySelector(option)?.textContent).toBe("Salaire"));
+    expect(invoke).not.toHaveBeenCalledWith("payee_defaults", expect.anything());
+    click(option);
+    await vi.waitFor(() => expect(amount.value).toBe("50,00"));
+    expect(type.value).toBe("credit");
+    expect(category.value).toBe("Revenus");
+    expect(field(form, "date").value).toBe("2027-01-03");
+    expect(document.activeElement).toBe(amount);
+    expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, 5]);
+
+    amount.value = "12,34";
+    amount.dispatchEvent(new Event("input"));
+    category.value = "Divers";
+    category.dispatchEvent(new Event("change"));
+    label.focus();
+    label.value = "Courses";
+    label.dispatchEvent(new Event("input"));
+    expect(type.value).toBe("debit");
+    (form.querySelector(option) as HTMLElement).scrollIntoView = vi.fn();
+    label.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    label.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await Promise.resolve();
+    expect(invoke).toHaveBeenCalledWith("payee_defaults", { accountId: "one", label: "Courses" });
+    expect(amount.value).toBe("12,34");
+    expect(category.value).toBe("Divers");
+  });
+
+  it("ignores stale defaults and clears automatic values when typing a new payee", async () => {
+    await openRegister();
+    click("#new-transaction");
+    const form = document.querySelector<HTMLFormElement>("#transaction-form")!;
+    const label = field(form, "label");
+    const option = '#payee-suggestions [role="option"]';
+    label.focus();
+    await vi.waitFor(() => expect(form.querySelector(option)).toBeTruthy());
+    click(option);
+    label.value = "Autre";
+    label.dispatchEvent(new Event("input"));
+    await Promise.resolve();
+    expect(field(form, "amount").value).toBe("");
+    label.value = "Courses";
+    label.dispatchEvent(new Event("input"));
+    click(option);
+    await vi.waitFor(() => expect(field(form, "amount").value).toBe("20,00"));
+    label.value = "";
+    label.dispatchEvent(new Event("input"));
+    expect(field(form, "amount").value).toBe("");
+  });
+
   it("suggests previous payees from other accounts while allowing a new label", async () => {
     const invoke = await openRegister({
       accounts: [

@@ -100,6 +100,7 @@ pub fn run() {
             transactions::balance_history,
             transactions::forecast_transactions,
             transactions::list_payees,
+            transactions::payee_defaults,
             schedules::list_schedules,
             schedules::create_schedule,
             schedules::update_schedule,

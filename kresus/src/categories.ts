@@ -162,6 +162,7 @@ export function bindCategoryCreation(form: HTMLFormElement) {
         await refreshCategories();
         const label = categoryLabel(category);
         setOptions(label);
+        select.dispatchEvent(new Event("change"));
         close();
       } catch (error) {
         categoryForm.querySelector<HTMLElement>(".editor-error")!.textContent = String(error);

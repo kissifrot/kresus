@@ -67,6 +67,11 @@ fn split_operations_are_single_register_entries_and_edits_are_atomic() {
     let mut entry = operation("split", "ccp", -100.0);
     entry.splits = Some(parts());
     create_transaction_in_db(&db, entry).unwrap();
+    assert!(
+        payee_defaults_in_db(&db, "ccp", "Groceries")
+            .unwrap()
+            .is_none()
+    );
     toggle_transaction_in_db(&db, "split").unwrap();
     let register = list_register_in_db(
         &db,
@@ -140,6 +145,29 @@ fn payee_length_is_limited_but_an_existing_long_payee_can_be_kept() {
         )
         .unwrap();
     assert_eq!(saved, (long, -1200));
+}
+
+#[test]
+fn payee_defaults_use_account_date_then_entry_order() {
+    let db = database();
+    create_transaction_in_db(&db, operation("first", "ccp", -10.0)).unwrap();
+    let mut latest = operation("latest", "ccp", 25.32);
+    latest.category = "Refund".into();
+    create_transaction_in_db(&db, latest).unwrap();
+    let mut older = operation("older", "ccp", -20.0);
+    older.date = "2027-01-14".into();
+    create_transaction_in_db(&db, older).unwrap();
+    assert!(
+        payee_defaults_in_db(&db, "sylvie", "Groceries")
+            .unwrap()
+            .is_none()
+    );
+    create_transaction_in_db(&db, operation("other", "sylvie", -5.0)).unwrap();
+    let defaults = payee_defaults_in_db(&db, "ccp", "groceries")
+        .unwrap()
+        .unwrap();
+    assert_eq!(defaults.amount, 2532);
+    assert_eq!(defaults.category, "Refund");
 }
 
 #[test]

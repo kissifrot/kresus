@@ -385,6 +385,69 @@ export function bindTransactionFilter() {
   });
 }
 
+function bindPayeeDefaults(
+  form: HTMLFormElement,
+  accountId: string,
+  setCategories: (current?: string) => void,
+) {
+  const label = form.elements.namedItem("label") as HTMLInputElement;
+  const type = form.elements.namedItem("type") as HTMLSelectElement;
+  const category = form.elements.namedItem("category") as HTMLSelectElement;
+  const amount = form.elements.namedItem("amount") as HTMLInputElement;
+  const dialog = form.closest("dialog")!;
+  let version = 0;
+  let applied = false;
+  let manualType = false;
+  let manualCategory = false;
+  let manualAmount = false;
+
+  form.addEventListener("reset", () => {
+    version++;
+    applied = manualType = manualCategory = manualAmount = false;
+  });
+  type.addEventListener("change", () => (manualType = true));
+  category.addEventListener("change", () => (manualCategory = true));
+  amount.addEventListener("input", () => (manualAmount = true));
+
+  // Editing or replacing a payee invalidates both pending and displayed defaults.
+  label.addEventListener("input", () => {
+    version++;
+    if (!applied || category.disabled || label.disabled) return;
+    applied = false;
+    if (!manualType) type.value = "debit";
+    setCategories(manualCategory ? category.value : "");
+    if (!manualAmount) amount.value = "";
+  });
+
+  return async (payee: string) => {
+    if (category.disabled || label.disabled) return;
+    const request = ++version;
+    try {
+      const defaults = await invoke<Pick<Transaction, "category" | "amount"> | null>(
+        "payee_defaults",
+        {
+          accountId,
+          label: payee,
+        },
+      );
+      if (!defaults || request !== version || !dialog.open || label.disabled || category.disabled)
+        return;
+      applied = true;
+      if (!manualType) type.value = defaults.amount < 0 ? "debit" : "credit";
+      setCategories(manualCategory ? category.value : defaults.category);
+      if (!manualAmount && !amount.value) {
+        amount.value = centsInput(Math.abs(defaults.amount));
+        if (document.activeElement === label) {
+          amount.focus();
+          amount.select();
+        }
+      }
+    } catch (error) {
+      console.error("Impossible de préremplir l’opération.", error);
+    }
+  };
+}
+
 export function bindTransactionActions() {
   const account = selectedAccount;
   if (!account) return;
@@ -507,6 +570,7 @@ export function bindTransactionActions() {
   const creationForm = document.querySelector<HTMLFormElement>("#transaction-form")!;
   const resetCreationCategories = bindCategoryCreation(creationForm);
   const creationSplits = bindSplitEditor(creationForm);
+  const applyPayeeDefaults = bindPayeeDefaults(creationForm, account.id, resetCreationCategories);
   // A transfer has two accounts; ordinary debits and credits have a payee and reference.
   function updateCreationType() {
     const transfer =
@@ -546,7 +610,7 @@ export function bindTransactionActions() {
     updateCreationType();
     dialog.querySelector<HTMLInputElement>('input[name="date"]')!.value = localDate(new Date());
     dialog.showModal();
-    void loadPayeeSuggestions(suggestions);
+    void loadPayeeSuggestions(suggestions, applyPayeeDefaults);
   });
   document
     .querySelector("#transaction-dialog .dialog-close")

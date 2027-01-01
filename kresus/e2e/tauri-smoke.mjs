@@ -841,6 +841,7 @@ try {
   );
   await fill("#transaction-form", {
     label: "Achat recette",
+    category: "Alimentation · Recette rapide",
     amount: "12.34",
     reference: "0012345",
     note: "Commentaire initial",
@@ -883,6 +884,37 @@ try {
     !(await text(".balance-card")).includes("87,66")
   )
     throw new Error("Chèque, visibilité du commentaire ou solde incorrect");
+
+  // Reuse the saved purchase through the real WebView, Tauri command and SQLite.
+  await click("#new-transaction");
+  await click("#transaction-form [name=label]");
+  await fill("#transaction-form", { date: "2025-03-15", label: "Achat rec" });
+  await waitFor(
+    async () => (await text('#payee-suggestions [role="option"]')) === "Achat recette",
+    "Suggestion du tiers enregistré",
+  );
+  await key("\uE015"); // ArrowDown
+  await key("\uE007"); // Enter
+  await waitFor(
+    () => execute("return document.activeElement.matches('#transaction-form [name=amount]')"),
+    "Focus sur le montant prérempli",
+  );
+  const payeeFields = await execute(`
+    const {label, type, category, amount, date, reference, note} = document.querySelector('#transaction-form').elements;
+    return [label.value, type.value, category.value, amount.value, date.value, reference.value,
+      note.value, amount.selectionStart, amount.selectionEnd];
+  `);
+  if (
+    payeeFields.join("|") !==
+    "Achat recette|debit|Alimentation · Recette rapide|12,34|2025-03-15|||0|5"
+  )
+    throw new Error(`Préremplissage du tiers incorrect : ${payeeFields}`);
+  await key("7");
+  if (!(await execute("return document.activeElement.value === '7'")))
+    throw new Error("La frappe ne remplace pas le montant prérempli.");
+  await click("#transaction-form .dialog-cancel");
+  console.log("Préremplissage du tiers et remplacement du montant au clavier OK");
+
   await execute(
     "document.querySelector('#transaction-search').value='Commentaire initial'; document.querySelector('#transaction-search-form').requestSubmit()",
   );
