@@ -103,7 +103,7 @@ jobs:
       # Build installers only after tests; retain them as workflow artifacts.
       - name: Build installers with Tauri
         if: env.SIGN_WINDOWS != 'true'
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         with:
           projectPath: kresus
           tauriScript: yarn tauri
